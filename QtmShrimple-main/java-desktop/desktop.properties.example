@@ -1,0 +1,3 @@
+# Public backend URL only. Never put MongoDB/cloud/API secrets here.
+api.url=http://localhost:5001
+web.url=http://localhost:5173

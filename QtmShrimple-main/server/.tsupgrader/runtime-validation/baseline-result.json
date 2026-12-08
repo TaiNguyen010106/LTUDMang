@@ -1,0 +1,84 @@
+{
+  "planHash": "1523927882fa096ecc47a143ac020ea77874c64feab54ee619adce5bbf513fb1",
+  "phase": "baseline",
+  "recordedAtUtc": "2026-12-08T12:32:02.0041457Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 16356,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "server-entry-syntax",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "",
+        "durationMs": 124
+      },
+      {
+        "name": "server-tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm notice run server@1.0.0 test\r\nnpm notice run node --test test/*.test.js tests/*.test.js\r\n\u2714 local login accepts the email and username shown by the web form (1501.3266ms)\r\n[dotenv@17.2.3] injecting env (0) from .env -- tip: \u2699\uFE0F  suppress all logs with { quiet: true }\r\n\u2714 legacy groups expose leader/member roles and correct join date (901.7307ms)\r\n\u2714 new groups assign creator leadership and preserve direct conversations (171.5501ms)\r\n\u2714 only the leader can manage a group and cannot remove themselves (130.862ms)\r\n\u2714 URL invitation initializes once, hides token, and joins concurrently without duplicates (228.7233ms)\r\n\u2714 rotating invitations invalidates both old URL and QR payload (111.3573ms)\r\n\u2714 removed members lose message, media, pin, forwarding and direct-message bypass access (227.2266ms)\r\n\u2714 nonmembers and malformed IDs cannot read or manage conversations (53.976ms)\r\nA user connected 5GJJrV7ujSr1dVA3AAAB\r\nA user connected RZ2KP2oMLMR_xyRjAAAD\r\nA user connected RRl-9ysCOw3d604wAAAF\r\n\u2714 live clients receive group updates/removal, spoofed identity cannot join calls (209.6158ms)\r\nuser disconnected 5GJJrV7ujSr1dVA3AAAB\r\nuser disconnected RZ2KP2oMLMR_xyRjAAAD\r\nuser disconnected RRl-9ysCOw3d604wAAAF\r\n\u2714 Socket.IO requires a signed token and does not trust query userId (60.6511ms)\r\n\u2714 leader deletion removes history and invalidates all invitations (66.8399ms)\r\n\u2714 delegated admins can add and remove members while only the leader controls roles and deletion (146.4189ms)\r\n\u2714 creator leaving transfers leadership to a delegated admin and revokes access (97.9647ms)\r\n\u2714 QR join alias accepts secure and legacy invitations but never a conversation ID (116.5885ms)\r\n\u2714 polls preserve votes and leader/admin closing rights while removed members cannot interact (269.0404ms)\r\nA user connected SrM1rmQ9Nl_iA118AAAJ\r\nA user connected 8fEqgsPImVciPun4AAAL\r\n\u2714 group call IDs and ended history survive membership guards (88.2312ms)\r\nuser disconnected SrM1rmQ9Nl_iA118AAAJ\r\nuser disconnected 8fEqgsPImVciPun4AAAL\r\nA user connected Zjq5aZH2e2LHIHmrAAAN\r\nA user connected V1DvQ_WP4Yicx4VeAAAP\r\n\u2714 removal during delayed call creation cannot admit or announce a revoked socket (109.222ms)\r\nuser disconnected Zjq5aZH2e2LHIHmrAAAN\r\nuser disconnected V1DvQ_WP4Yicx4VeAAAP\r\nA user connected R17e3ApWs3ixO58lAAAR\r\nA user connected g6UlxlA0Q4FdwTfSAAAT\r\n\u2714 deleted group cannot regain call history after delayed creation resumes (101.7627ms)\r\nuser disconnected R17e3ApWs3ixO58lAAAR\r\nuser disconnected g6UlxlA0Q4FdwTfSAAAT\r\nA user connected N3c9YpMUI_FuwhvYAAAV\r\nA user connected M-AXTXwkecvpMdcJAAAX\r\nuser disconnected N3c9YpMUI_FuwhvYAAAV\r\n\u2714 disconnect during delayed call initialization cannot join a room or notify members (94.4245ms)\r\nuser disconnected M-AXTXwkecvpMdcJAAAX\r\nA user connected w308vcfRYhSrNHBwAAAZ\r\nA user connected EfUbOTPR_F54zlVhAAAb\r\nuser disconnected w308vcfRYhSrNHBwAAAZ\r\nuser disconnected EfUbOTPR_F54zlVhAAAb\r\n\u2714 concurrent valid joins share one initialization and one active call message (87.6502ms)\r\n\u2714 desktop grants require PKCE, are single use, expire and keep identity server-side (4.1015ms)\r\n[dotenv@17.2.3] injecting env (0) from .env -- tip: \uD83D\uDC65 sync secrets across teammates \u0026 machines: https://dotenvx.com/ops\r\nA user connected NAC5xk8OZMWpS1nXAAAB\r\nA user connected bJawEgTb4FMF_OXJAAAD\r\nuser disconnected NAC5xk8OZMWpS1nXAAAB\r\nuser disconnected bJawEgTb4FMF_OXJAAAD\r\n\u2714 browser and desktop sessions exchange realtime messages; PKCE creates its own refresh cookie and rejects replay (1195.5987ms)\r\n\uFE63 actual Java client and JavaScript web transport exchange direct and group messages (0.5979ms) # SKIP\r\n\u2714 missing email transport reports failure without writing the OTP to logs (2.7992ms)\r\nA user connected b5OGHl2GBD_M7bd7AAAF\r\nA user connected YEOh99_xdaPbAWRhAAAH\r\nuser disconnected b5OGHl2GBD_M7bd7AAAF\r\nuser disconnected YEOh99_xdaPbAWRhAAAH\r\n\u2714 only authenticated participants can translate an accepted direct call (1380.1161ms)\r\n\u2139 tests 25\r\n\u2139 suites 0\r\n\u2139 pass 24\r\n\u2139 fail 0\r\n\u2139 cancelled 0\r\n\u2139 skipped 1\r\n\u2139 todo 0\r\n\u2139 duration_ms 5720.8464\r\n",
+        "durationMs": 6526,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "ci"
+        ],
+        "cwd": "C:\\code\\LTM\\QtmShrimple-main\\server",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "server-entry-syntax",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "args": [
+          "--check",
+          "server.js"
+        ],
+        "cwd": "C:\\code\\LTM\\QtmShrimple-main\\server",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "server-tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\code\\LTM\\QtmShrimple-main\\server",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}

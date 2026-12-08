@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Upgrade plan tasks for the assessed Java desktop application and JavaScript client/server. Python/FastAPI is not assessed or included.",
+  "tasks": [
+    {
+      "type": "upgrade",
+      "id": "001-upgrade-java-desktop-lts",
+      "description": "Upgrade the Java desktop application from Java 17 to the confirmed newer LTS target.",
+      "reason": "The Java assessment reports Java 17 and recommends a newer LTS version; the current Maven compiler release is 17.",
+      "requirements": "Addresses the Java assessment issue 'Java Version is not the latest LTS' (rule azure-java-version-02000; 1 incident). Java 25 is provisional, based on the planning guideline's latest-stable target, and must be confirmed against Java 21 before execution. First establish a baseline and verify the target JDK is available on supported developer/build and desktop runtime platforms; review compatibility of the project's Socket.IO, WebRTC, ZXing, Jackson, and packaging setup. Update the compiler/runtime target only after this gate. Verify Maven package/build and available unit tests on the confirmed target. Maven was unavailable during assessment, so no passing baseline is presumed. Do not broaden this task into framework changes or resolution of the report's unrelated cloud-readiness findings.",
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "false",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "upgrade",
+      "id": "002-upgrade-react-client-dependencies",
+      "description": "Review and upgrade the assessed React client dependency candidates.",
+      "reason": "The JavaScript assessment found newer versions for client dependencies but did not validate compatibility.",
+      "requirements": "Addresses the client dependency candidates in .github/modernize/assessment/reports/report-20261208122945/js-assessment-report.md and client/package.json. Candidate patch/minor updates: gsap 3.15.0→3.15.1, html5-qrcode 2.3.8→2.3.9, socket.io-client 4.8.1→4.8.4, sonner 2.0.7→2.0.8; @types/react 19.1.16→19.3.3, @types/react-dom 19.1.9→19.3.0, axios 1.13.1→1.22.0, date-fns 4.1.0→4.4.0, react/react-dom 19.1.1→19.3.1, react-hook-form 7.66.0→7.93.0, react-router-dom 7.9.5→7.18.7, sass 1.93.3→1.108.2, zod 4.1.12→4.6.7, zustand 5.0.8→5.1.0. Compatibility-review major candidates before adoption: @eslint/js 9.36.0→10.0.1, @hookform/resolvers 5.2.2→7.0.12, @vitejs/plugin-react 5.0.4→6.3.1, emoji-picker-react 4.16.1→5.1.4, eslint 9.36.0→10.16.0, eslint-plugin-react-hooks 5.2.0→7.1.1, globals 16.4.0→17.15.0, i18next 26.4.2→27.2.11, lucide-react 0.552.0→1.89.0, motion 12.43.0→15.0.2, react-i18next 17.0.14→18.0.3, react-router 7.9.5→8.5.3, and vite 7.1.7→8.4.2. Review zero-major candidates for breaking behavior too: eslint-plugin-react-refresh 0.4.22→0.5.8, three 0.186.1→0.187.0, and vite-plugin-node-polyfills 0.26.0→0.28.0. These are assessment-time candidates, not guaranteed final targets. Retain lockfile consistency, use reproducible installation, and pass client build, lint, and existing tests. Defer any incompatible candidate with a documented reason rather than forcing the reported version.",
+      "dependencies": [
+        "001-upgrade-java-desktop-lts"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "false",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "upgrade",
+      "id": "003-upgrade-express-server-dependencies",
+      "description": "Review and upgrade the assessed Express server dependency candidates.",
+      "reason": "The JavaScript assessment reports newer server package versions, including potentially breaking major updates.",
+      "requirements": "Addresses the server dependency candidates in .github/modernize/assessment/reports/report-20261208122945/js-assessment-report.md and server/package.json. Candidate patch/minor updates: cors 2.8.5→2.8.6, jsonwebtoken 9.0.2→9.0.3, nodemon 3.1.10→3.1.14, socket.io 4.8.1→4.8.4, cloudinary 2.8.0→2.11.0, express 5.1.0→5.3.0, mongodb-memory-server 11.3.0→11.4.0, multer 2.0.2→2.5.0. Compatibility-review major candidates before adoption: dotenv 17.2.3→18.0.10, google-auth-library 10.5.0→11.4.0, mongoose 8.19.2→9.13.2, and nodemailer 7.0.11→10.6.4. These are assessment-time candidates, not guaranteed final targets. Preserve lockfile consistency and validate application startup, server build/checks where available, and existing server tests, with particular focus on database model/query behavior, authentication, mail flows, uploads, and Socket.IO contracts. Defer incompatible candidates with a documented reason. The npm assessment did not run these checks and did not scan for CVEs.",
+      "dependencies": [
+        "002-upgrade-react-client-dependencies"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "false",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "security",
+      "id": "004-assess-and-remediate-dependency-cves",
+      "description": "Scan assessed project dependencies for known CVEs and remediate confirmed findings.",
+      "reason": "The completed npm version assessment was not a CVE scan, so dependency security status remains unknown.",
+      "requirements": "Run a dedicated dependency vulnerability assessment against the root, client, server, and java-desktop manifests after the planned upgrades. No CVE is claimed as confirmed by the existing reports. For each confirmed finding, upgrade to the minimum compatible patched version, record any required major-version change and its compatibility risk, and rerun the affected build and tests. Do not treat available-version notices from the npm assessment as vulnerability evidence. Python/FastAPI is excluded because it was not assessed; include it only after a separate Python dependency/security assessment is performed.",
+      "dependencies": [
+        "003-upgrade-express-server-dependencies"
+      ],
+      "skills": [
+        {
+          "name": "cve-remediation",
+          "location": "builtin"
+        }
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "generateNewUnitTests": "false",
+        "passUnitTests": "true"
+      }
+    }
+  ],
+  "metadata": {
+    "planName": "upgrade-plan-20261208",
+    "projectName": "QtmShrimple",
+    "language": "java",
+    "createdAt": "2026-12-08T19:32:19+07:00",
+    "version": "1.0"
+  }
+}

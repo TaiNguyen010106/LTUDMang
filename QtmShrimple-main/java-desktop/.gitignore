@@ -1,0 +1,7 @@
+target/
+.tools/
+web/
+release/
+desktop.properties
+jcef-bundle/
+hs_err_pid*

@@ -1,0 +1,29 @@
+# Optional local inference without a paid API or NVIDIA GPU. Large model downloads, CPU latency varies.
+services:
+  ai:
+    build: ../ai-service
+    env_file: ../ai-service/.env
+    environment:
+      WHISPER_CPP_URL: http://whisper:8080
+      QWEN_URL: http://qwen:8080
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      - whisper
+      - qwen
+  whisper:
+    build:
+      context: ../ai-service/whisper
+      dockerfile: Dockerfile
+    volumes:
+      - whisper-model-cache:/models
+  qwen:
+    image: ghcr.io/ggml-org/llama.cpp@sha256:6257697a7f5d034b8fb499ddb07af3e250506352f94102054252a23f3b85e0af
+    command: ["-hf", "Qwen/Qwen3-1.7B-GGUF:Q8_0", "--host", "0.0.0.0", "--port", "8080", "-c", "1024", "-np", "1", "-t", "4"]
+    environment:
+      LLAMA_CACHE: /models
+    volumes:
+      - qwen-model-cache:/models
+volumes:
+  whisper-model-cache:
+  qwen-model-cache:

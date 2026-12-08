@@ -1,0 +1,30 @@
+.navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+}
+.link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 1.4rem;
+    font-weight: 600;
+    transition: background-color .2s, color .2s;
+    &:hover { background: var(--primary-hoverBackgroundColor); color: var(--primary-textColor); }
+    &.active { background: var(--accent-soft); color: var(--accent-text); }
+}
+.icon { position: relative; display: flex; flex-shrink: 0; }
+.badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ef4444;
+}

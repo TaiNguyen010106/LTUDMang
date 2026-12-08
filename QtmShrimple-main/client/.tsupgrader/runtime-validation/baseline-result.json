@@ -1,0 +1,114 @@
+{
+  "planHash": "b2e72020a0f39c14aa1819de9af1f8f366bafcb0d3f6fdd9cff9d1e76f84b080",
+  "phase": "baseline",
+  "recordedAtUtc": "2026-12-08T12:31:22.6104643Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 31144,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "client-builds",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm notice run client@0.0.0 build\r\nnpm notice run vite build\r\n\u001B[36mvite v7.3.0 \u001B[32mbuilding client environment for production...\u001B[36m\u001B[39m\r\ntransforming...\r\n\u001B[32m\u2713\u001B[39m 3509 modules transformed.\r\n\u001B[33m[plugin vite:reporter] \r\n(!) C:/code/LTM/QtmShrimple-main/client/src/stores/useAuthStore.js is dynamically imported by C:/code/LTM/QtmShrimple-main/client/src/stores/usePostStore.js but also statically imported by C:/code/LTM/QtmShrimple-main/client/src/App.jsx, C:/code/LTM/QtmShrimple-main/client/src/auth/ProtectedRoute.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/auth/GoogleOtpDialog.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/auth/GoogleSignIn.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/auth/SignupOtpDialog.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/CallModal.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/ChatBody.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/ChatCard.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/ChatDrawOverlay.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/ChatHeader.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/ChatInfo.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/ChatInput.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/ForwardModal.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/GroupCallModal.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/GroupChatCard.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/GroupDetails.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/Message.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/chat/TranslationNotes.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/common/AppNavigation.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/common/MentionAutocomplete.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/common/XNavRail.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/posts/FriendsContainer.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/posts/PostCommentItem.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/posts/PostsContainer.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/posts/PostsSidebar.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/posts/ProfileContainer.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/posts/SavedPostsContainer.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/posts/SearchResultsContainer.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/posts/VideoUploadModal.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/posts/WhoToFollowWidget.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/setting/AccountSettings.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/setting/BlockedUsers.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/setting/Notifications.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/setting/SettingContainer.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/slidebar/AddFriendPopUp.jsx, C:/code/LTM/QtmShrimple-main/client/src/components/slidebar/SlidebarBody.jsx, C:/code/LTM/QtmShrimple-main/client/src/lib/axios.js, C:/code/LTM/QtmShrimple-main/client/src/pages/ChatPage.jsx, C:/code/LTM/QtmShrimple-main/client/src/pages/CompleteProfile.jsx, C:/code/LTM/QtmShrimple-main/client/src/pages/DesktopLoginPage.jsx, C:/code/LTM/QtmShrimple-main/client/src/pages/ForgotPasswordPage.jsx, C:/code/LTM/QtmShrimple-main/client/src/pages/SignInPage.jsx, C:/code/LTM/QtmShrimple-main/client/src/pages/SignUpPage.jsx, C:/code/LTM/QtmShrimple-main/client/src/pages/SinglePostPage.jsx, C:/code/LTM/QtmShrimple-main/client/src/pages/VideoFeed.jsx, C:/code/LTM/QtmShrimple-main/client/src/stores/useCallStore.js, C:/code/LTM/QtmShrimple-main/client/src/stores/useChatStore.js, C:/code/LTM/QtmShrimple-main/client/src/stores/useGroupCallStore.js, C:/code/LTM/QtmShrimple-main/client/src/stores/useNotificationStore.js, C:/code/LTM/QtmShrimple-main/client/src/utils/hashtagFormatter.jsx, dynamic import will not move module into another chunk.\r\n\u001B[39m\r\n\n\u2026[truncated]",
+        "durationMs": 29013
+      },
+      {
+        "name": "client-tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm notice run client@0.0.0 test\r\nnpm notice run node --test src/components/anti-peep/*.test.js\r\n\u2714 owner alone never creates an intruder track (2.2975ms)\r\n\u2714 a passer-by who is not attentive never locks (0.3096ms)\r\n\u2714 the same attentive intruder locks after three seconds (0.154ms)\r\n\u2714 looking away resets the dwell timer (0.1786ms)\r\n\u2714 brief missed detections preserve dwell, longer gaps reset it (0.2358ms)\r\n\u2714 iris facing-center cannot substitute for centered head pose (0.2157ms)\r\n\u2714 attentive face requires centered head and centered iris gaze (0.1094ms)\r\n\u2714 a different person in the same box cannot inherit dwell (0.1605ms)\r\n\u2139 tests 8\r\n\u2139 suites 0\r\n\u2139 pass 8\r\n\u2139 fail 0\r\n\u2139 cancelled 0\r\n\u2139 skipped 0\r\n\u2139 todo 0\r\n\u2139 duration_ms 102.8477\r\n",
+        "durationMs": 986,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      },
+      {
+        "name": "client-home-serves",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022vi\u0022 class=\u0022dark\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Cmeta name=\u0022color-scheme\u0022 content=\u0022dark\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 type=\u0022image/svg\u002Bxml\u0022 href=\u0022/favicon.png\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no\u0022 /\u003E\n    \u003Ctitle\u003EShrimple\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.jsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\nnpm notice run client@0.0.0 dev\r\nnpm notice run vite --host 127.0.0.1 --port 5197 --strictPort\r\n\r\n  \u001B[32m\u001B[1mVITE\u001B[22m v7.3.0\u001B[39m  \u001B[2mready in \u001B[0m\u001B[1m494\u001B[22m\u001B[2m\u001B[0m ms\u001B[22m\r\n\r\n  \u001B[32m\u279C\u001B[39m  \u001B[1mLocal\u001B[22m:   \u001B[36mhttp://127.0.0.1:\u001B[1m5197\u001B[22m/\u001B[39m\r\n",
+        "durationMs": 2563
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "ci"
+        ],
+        "cwd": "C:\\code\\LTM\\QtmShrimple-main\\client",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "client-builds",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "C:\\code\\LTM\\QtmShrimple-main\\client",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "client-tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\code\\LTM\\QtmShrimple-main\\client",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      },
+      {
+        "source": "client-home-serves",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.CMD",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1",
+          "--port",
+          "5197",
+          "--strictPort"
+        ],
+        "cwd": "C:\\code\\LTM\\QtmShrimple-main\\client",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32"
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+# Local persistent development DB, isolated from other people's Atlas databases.
+services:
+  mongo:
+    image: mongo:8.0
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - shrimple-user-mongo:/data/db
+    restart: unless-stopped
+volumes:
+  shrimple-user-mongo:

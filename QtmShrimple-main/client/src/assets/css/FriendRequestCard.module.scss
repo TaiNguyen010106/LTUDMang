@@ -1,0 +1,118 @@
+.card-wrapper {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  background-color: #000000;
+  color: #e7e9ea;
+  border-radius: 0;
+  transition: background-color 0.2s;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 12px;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.04);
+  }
+}
+
+.avatar-section {
+  flex-shrink: 0;
+
+  .avatar {
+    display: block;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+}
+
+.info-section {
+  flex: 1; // Đẩy nút sang phải
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  .name {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #e7e9ea;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .username {
+    color: #71767b;
+    font-size: 1.2rem;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .time {
+    font-size: 1.2rem;
+    color: #71767b;
+    margin: 0;
+  }
+}
+
+.action-section {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+
+  .btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    // Nút Chấp nhận (Xanh)
+    &.accept {
+      background-color: rgba(34, 197, 94, 0.1);
+      color: #22c55e;
+      &:hover:not(:disabled) {
+        background-color: #22c55e;
+        color: white;
+      }
+    }
+
+    // Nút Từ chối (Đỏ)
+    &.decline {
+      background-color: rgba(239, 68, 68, 0.1);
+      color: #ef4444;
+      &:hover:not(:disabled) {
+        background-color: #ef4444;
+        color: white;
+      }
+    }
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #f97316;
+      outline-offset: 3px;
+    }
+  }
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}

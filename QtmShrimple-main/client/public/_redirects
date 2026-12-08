@@ -1,0 +1,3 @@
+# Set VITE_API_URL/VITE_SOCKET_URL/VITE_ASSET_BASE_URL to your own backend before building.
+# SPA fallback (no proxy to the previous owner's backend).
+/* /index.html  200
