@@ -4,14 +4,26 @@ import fs from 'fs';
 
 dotenv.config();
 
-cloudinary.config({
-    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-    api_key: process.env.CLOUDINARY_API_KEY,
-    api_secret: process.env.CLOUDINARY_API_SECRET
-});
+export const configureCloudinary = () => {
+    if (process.env.CLOUDINARY_URL?.trim()) {
+        cloudinary.config(true);
+        return;
+    }
+
+    cloudinary.config({
+        cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+        api_key: process.env.CLOUDINARY_API_KEY,
+        api_secret: process.env.CLOUDINARY_API_SECRET
+    });
+};
+
+configureCloudinary();
 
 // Check for missing keys
-if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+const hasCloudinaryUrl = Boolean(process.env.CLOUDINARY_URL?.trim());
+const hasSeparateCredentials = Boolean(process.env.CLOUDINARY_CLOUD_NAME &&
+    process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET);
+if (!hasCloudinaryUrl && !hasSeparateCredentials) {
     console.error("Cloudinary API keys are missing in .env file! Media uploads will fail.");
 }
 

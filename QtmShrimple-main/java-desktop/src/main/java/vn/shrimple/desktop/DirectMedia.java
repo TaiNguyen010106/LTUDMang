@@ -108,7 +108,9 @@ final class DirectMedia implements AutoCloseable {
         peer.addTrack(audio, stream);
         if (withVideo) {
             var devices = MediaDevices.getVideoCaptureDevices();
-            if (devices.isEmpty()) throw new IllegalStateException("Máy tính chưa có camera khả dụng.");
+            if (devices.isEmpty()) {
+                throw new IllegalStateException("Không tìm thấy camera. Kiểm tra camera đã kết nối và quyền Camera cho ứng dụng desktop trong Windows.");
+            }
             var device = devices.get(0);
             camera = new VideoDeviceSource();
             camera.setVideoCaptureDevice(device);
@@ -211,7 +213,13 @@ final class DirectMedia implements AutoCloseable {
                 try { task.run(); }
                 catch (LinkageError error) { failure.accept("Không thể nạp WebRTC cho máy tính này."); }
                 catch (RuntimeException error) {
-                    failure.accept(error instanceof IllegalStateException ? error.getMessage() : "Không thể truy cập thiết bị cuộc gọi.");
+                    if (error instanceof IllegalStateException && error.getMessage() != null) {
+                        failure.accept(error.getMessage());
+                    } else {
+                        String detail = error.getMessage();
+                        failure.accept("Không thể truy cập micro/camera. Kiểm tra quyền riêng tư của Windows và đóng ứng dụng khác đang dùng thiết bị."
+                            + (detail == null || detail.isBlank() ? "" : " (" + detail + ")"));
+                    }
                 }
             });
         } catch (RejectedExecutionException ignored) { }

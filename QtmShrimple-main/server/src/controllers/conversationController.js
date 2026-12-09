@@ -130,20 +130,23 @@ export const getConversation = async (req, res) => {
 
         // Auto-ensure 1-on-1 conversations exist for all existing friends in DB
         try {
-            const friendships = await Friend.find({
-                $or: [{ userA: userId }, { userB: userId }]
-            });
+            const [friendships, existingConvos] = await Promise.all([
+                Friend.find({ $or: [{ userA: userId }, { userB: userId }] })
+                    .select('userA userB')
+                    .lean(),
+                Conversation.find({
+                    isGroup: false,
+                    "participants.userId": userId
+                })
+                    .select('participants.userId')
+                    .lean()
+            ]);
 
             const friendUserIds = friendships.map(f =>
                 f.userA.toString() === userId.toString() ? f.userB : f.userA
             );
 
             if (friendUserIds.length > 0) {
-                const existingConvos = await Conversation.find({
-                    isGroup: false,
-                    "participants.userId": userId
-                });
-
                 const existingPartnerIds = new Set();
                 existingConvos.forEach(c => {
                     c.participants.forEach(p => {
@@ -156,11 +159,12 @@ export const getConversation = async (req, res) => {
 
                 const missingFriendIds = friendUserIds.filter(fId => fId && !existingPartnerIds.has(fId.toString()));
                 if (missingFriendIds.length > 0) {
+                    const createdAt = new Date();
                     const newConvos = missingFriendIds.map(fId => ({
                         isGroup: false,
                         participants: [
-                            { userId, joinAt: new Date() },
-                            { userId: fId, joinAt: new Date() }
+                            { userId, joinAt: createdAt },
+                            { userId: fId, joinAt: createdAt }
                         ],
                         lastMessageAt: new Date(0),
                         unreadCounts: new Map()
@@ -209,7 +213,20 @@ export const getMessage = async (req, res) => {
         };
 
         if(cursor){
-            query.createdAt = {$lt: new Date(cursor)};
+            const [cursorDate, cursorId, ...extraParts] = cursor.split("|");
+            const createdAt = new Date(cursorDate);
+            if (extraParts.length > 0 || Number.isNaN(createdAt.getTime()) ||
+                (cursorId !== undefined && !mongoose.Types.ObjectId.isValid(cursorId))) {
+                return res.status(400).json({ message: "Con trỏ lịch sử tin nhắn không hợp lệ." });
+            }
+            if (cursorId) {
+                query.$or = [
+                    { createdAt: { $lt: createdAt } },
+                    { createdAt, _id: { $lt: new mongoose.Types.ObjectId(cursorId) } }
+                ];
+            } else {
+                query.createdAt = { $lt: createdAt };
+            }
         }
 
         let messages = await Message.find(query)
@@ -221,7 +238,9 @@ export const getMessage = async (req, res) => {
         if(messages.length > parsedLimit){
             messages.pop();
             const oldestInBatch = messages[messages.length - 1];
-            nextCursor = oldestInBatch ? oldestInBatch.createdAt.toISOString() : null;
+            nextCursor = oldestInBatch
+                ? `${oldestInBatch.createdAt.toISOString()}|${oldestInBatch._id.toString()}`
+                : null;
         }
         messages = messages.reverse();
         return res.status(200).json({messages, nextCursor});

@@ -44,7 +44,7 @@ before(async () => {
     process.env.ACCESS_TOKEN_SECRET = 'group-tests-only-not-a-production-secret';
     mongo = await MongoMemoryServer.create();
     await mongoose.connect(mongo.getUri());
-    await Promise.all([User.init(), Conversation.init()]);
+    await Promise.all([User.init(), Conversation.init(), Message.init()]);
     app.use(express.json());
     app.use('/api/conversations', protectedRoute, conversationRoutes);
     app.use('/api/messages', protectedRoute, messageRoutes);
@@ -77,6 +77,50 @@ test('legacy groups expose leader/member roles and correct join date', async () 
     assert.equal(result.participants[0].role, 'leader');
     assert.equal(result.participants[1].role, 'member');
     assert.ok(result.participants[0].joinedAt);
+});
+
+test('message history uses a composite cursor when messages share a timestamp', async () => {
+    const indexes = await Message.collection.indexes();
+    assert.ok(indexes.some(({ key }) =>
+        key.conversationId === 1 && key.createdAt === -1 && key._id === -1
+    ));
+
+    const createdAt = new Date('2026-01-02T03:04:05.000Z');
+    const inserted = await Message.insertMany(Array.from({ length: 5 }, (_, index) => ({
+        conversationId: group._id,
+        senderId: users[0]._id,
+        content: `message-${index}`,
+        messageType: 'text',
+        createdAt,
+    })));
+
+    const pages = [];
+    let cursor = '';
+    do {
+        const path = `conversations/${group.id}/messages?limit=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+        const { status, data } = await request(path);
+        assert.equal(status, 200);
+        pages.push(...data.messages.map(message => message._id));
+        cursor = data.nextCursor;
+    } while (cursor);
+
+    assert.equal(pages.length, inserted.length);
+    assert.equal(new Set(pages).size, inserted.length);
+    assert.deepEqual(new Set(pages), new Set(inserted.map(message => message.id)));
+});
+
+test('conversation list still creates missing direct conversations for friends', async () => {
+    await Friend.create({ userA: users[0]._id, userB: users[1]._id });
+
+    const { status, data } = await request('conversations');
+
+    assert.equal(status, 200);
+    const direct = data.conversations.find(conversation =>
+        !conversation.isGroup &&
+        conversation.participants.some(participant => participant._id === users[0].id) &&
+        conversation.participants.some(participant => participant._id === users[1].id)
+    );
+    assert.ok(direct);
 });
 
 test('new groups assign creator leadership and preserve direct conversations', async () => {

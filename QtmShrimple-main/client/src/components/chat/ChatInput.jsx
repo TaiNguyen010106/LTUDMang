@@ -3,7 +3,7 @@ import { useState, useMemo, useRef, useEffect } from 'react';
 import classNames from 'classnames/bind';
 import { motion as Motion } from 'motion/react';
 import styles from '../../assets/css/ChatInput.module.scss';
-import { Image as ImageIcon, Smile, Mic, Plus, Send, X, File, MapPin, BarChart2, AtSign, PenTool } from 'lucide-react';
+import { Image as ImageIcon, Smile, Mic, Plus, Send, X, File, MapPin, BarChart2, AtSign } from 'lucide-react';
 import { useChatStore } from "../../stores/useChatStore.js";
 import { useAuthStore } from "../../stores/useAuthStore.js";
 import EmojiPicker from 'emoji-picker-react';
@@ -29,7 +29,7 @@ const resolveRecipientId = (currentConvo, currentUser) => {
     return null;
 };
 
-const ChatInput = ({ onOpenDrawTool }) => {
+const ChatInput = () => {
     const [text, setText] = useState("");
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [showActionsMenu, setShowActionsMenu] = useState(false);
@@ -218,13 +218,12 @@ const ChatInput = ({ onOpenDrawTool }) => {
             };
 
             recorder.onstop = async () => {
+                stream.getTracks().forEach(track => track.stop());
                 if (audioChunksRef.current.length === 0) return;
 
                 const mimeType = recorder.mimeType || 'audio/webm';
                 const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
                 audioChunksRef.current = [];
-                
-                stream.getTracks().forEach(track => track.stop());
 
                 if (audioBlob.size < 500) {
                     toast.error("Bản ghi âm quá ngắn.");
@@ -262,7 +261,7 @@ const ChatInput = ({ onOpenDrawTool }) => {
                     toast.success("Đã gửi tin nhắn thoại!", { id: toastId });
                 } catch (err) {
                     console.error("Failed to send voice message:", err);
-                    toast.error("Không thể gửi tin nhắn thoại", { id: toastId });
+                    toast.error(err.response?.data?.message || "Không thể gửi tin nhắn thoại", { id: toastId });
                 }
             };
 
@@ -516,16 +515,6 @@ const ChatInput = ({ onOpenDrawTool }) => {
                             {/* Actions Popup Menu */}
                             {showActionsMenu && (
                                 <div className={cx('actions-menu')}>
-                                    {onOpenDrawTool && (
-                                        <button
-                                            type="button"
-                                            className={cx('action-menu-btn')}
-                                            onClick={() => { onOpenDrawTool(); setShowActionsMenu(false); }}
-                                            title="Cây bút vẽ lên màn hình chat (Instagram Draw)"
-                                        >
-                                            <PenTool size={18} />
-                                        </button>
-                                    )}
                                     <button
                                         type="button"
                                         className={cx('action-menu-btn')}

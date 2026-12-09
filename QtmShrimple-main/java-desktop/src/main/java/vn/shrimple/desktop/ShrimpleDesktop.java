@@ -19,11 +19,11 @@ public final class ShrimpleDesktop {
     private Realtime realtime;
     private DirectCalls calls;
     private GroupCalls groupCalls;
-    private ChatDrawing drawing;
     private JPanel views;
     private CardLayout layout;
     private AccountPanel account;
     private FeedPanel feed;
+    private final java.util.Map<String, JButton> navigation = new java.util.LinkedHashMap<>();
     private boolean authenticating;
 
     private ShrimpleDesktop(DesktopConfig config) {
@@ -77,7 +77,7 @@ public final class ShrimpleDesktop {
         var logoUrl = ShrimpleDesktop.class.getResource("/assets/logo_remove_bg.png");
         if (logoUrl != null) {
             Image source = new ImageIcon(logoUrl).getImage();
-            int logoWidth = 370;
+            int logoWidth = 330;
             int logoHeight = Math.max(1, source.getHeight(null) * logoWidth / source.getWidth(null));
             ImageIcon icon = new ImageIcon(source.getScaledInstance(logoWidth, logoHeight, Image.SCALE_SMOOTH));
             logo.setIcon(icon);
@@ -98,9 +98,9 @@ public final class ShrimpleDesktop {
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(37, 38, 34, 46));
         card.setPreferredSize(new Dimension(490, 540));
-        card.setMinimumSize(new Dimension(430, 510));
+        card.setMinimumSize(new Dimension(320, 510));
         card.setMaximumSize(new Dimension(490, 560));
-        JLabel title = label("Đăng nhập vào Shrimple", 25, new Color(231, 233, 234), true);
+        JLabel title = label("Đăng nhập vào Shrimple", 22, new Color(231, 233, 234), true);
         JButton google = button("G   Tiếp tục với Google", new Color(22, 24, 28));
         google.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(47, 51, 54)), new EmptyBorder(12, 14, 12, 14)));
         google.setFont(new Font("SansSerif", Font.BOLD, 14)); google.setBorderPainted(false);
@@ -158,7 +158,12 @@ public final class ShrimpleDesktop {
             String secret = new String(password.getPassword());
             authenticate(signIn, status, () -> api.signIn(username, secret));
         });
-        right.add(card); main.add(brandStage); main.add(right);
+        var cardConstraints = new GridBagConstraints();
+        cardConstraints.fill = GridBagConstraints.HORIZONTAL;
+        cardConstraints.weightx = 1;
+        cardConstraints.anchor = GridBagConstraints.CENTER;
+        right.add(card, cardConstraints);
+        main.add(brandStage); main.add(right);
         JPanel footerPanel = new JPanel(); footerPanel.setOpaque(false); footerPanel.setLayout(new BoxLayout(footerPanel, BoxLayout.Y_AXIS));
         JLabel footer = label("© 2026 Shrimple Corp.", 12, new Color(83, 100, 113), false); footer.setAlignmentX(Component.CENTER_ALIGNMENT);
         JLabel endpoint = label("Backend: " + config.apiUrl(), 11, new Color(68, 76, 83), false); endpoint.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -420,10 +425,11 @@ public final class ShrimpleDesktop {
         views = DesktopUi.panel(layout, BACKGROUND);
         chat = new ChatPanel(api, config, user);
         feed = new FeedPanel(api, user);
-        account = new AccountPanel(api, user, conversation -> {
+        account = new AccountPanel(api, config.webUrl(), user, conversation -> {
             showView("chat", "Tin nhắn");
             chat.openConversation(conversation);
         }, userId -> {
+            chat.hidden();
             layout.show(views, "feed");
             frame.setTitle("Shrimple | Bài viết");
             feed.showProfilePosts(userId);
@@ -435,23 +441,61 @@ public final class ShrimpleDesktop {
         root.setBackground(BACKGROUND);
         var rail = DesktopUi.panel(new BorderLayout(), BACKGROUND);
         rail.setBorder(BorderFactory.createMatteBorder(0, 0, 0, 1, DesktopUi.BORDER));
-        var links = DesktopUi.panel(new GridLayout(0, 1, 0, 8), BACKGROUND);
+        rail.setPreferredSize(new Dimension(200, 0));
+        navigation.clear();
+        var links = DesktopUi.panel(null, BACKGROUND);
+        links.setLayout(new BoxLayout(links, BoxLayout.Y_AXIS));
         links.setBorder(new EmptyBorder(14, 10, 12, 10));
-        links.add(label("Shrimple", 19, ACCENT, true));
-        links.add(DesktopUi.button("Tin nhắn", () -> showView("chat", "Tin nhắn")));
-        links.add(DesktopUi.button("Bảng tin", () -> showView("feed", "Bảng tin")));
-        links.add(DesktopUi.button("Bạn bè", () -> { showView("account", "Bạn bè"); account.showFriends(); }));
-        var notifications = DesktopUi.button("Thông báo", () -> { showView("account", "Thông báo"); account.showNotifications(); });
-        notifications.addActionListener(event -> notifications.setText("Thông báo"));
-        links.add(notifications);
-        links.add(DesktopUi.button("Tài khoản", () -> { showView("account", "Tài khoản"); account.showProfile(); }));
+        var logo = new JLabel();
+        logo.setBorder(new EmptyBorder(2, 8, 15, 0));
+        var logoUrl = ShrimpleDesktop.class.getResource("/assets/logo_remove_bg.png");
+        if (logoUrl != null) {
+            Image image = new ImageIcon(logoUrl).getImage().getScaledInstance(132, -1, Image.SCALE_SMOOTH);
+            logo.setIcon(new ImageIcon(image));
+        } else {
+            logo.setText("Shrimple");
+            logo.setForeground(ACCENT);
+            logo.setFont(logo.getFont().deriveFont(Font.BOLD, 20f));
+        }
+        links.add(logo);
+        links.add(nav("feed", "feed", "Bảng tin", () -> {
+            chat.hidden();
+            layout.show(views, "feed");
+            frame.setTitle("Shrimple | Bảng tin");
+            feed.showFeed();
+            activateNavigation("feed");
+        }));
+        links.add(nav("chat", "chat", "Tin nhắn", () -> showView("chat", "Tin nhắn")));
+        links.add(nav("video", "video", "Video", () -> {
+            chat.hidden();
+            layout.show(views, "feed");
+            frame.setTitle("Shrimple | Video");
+            feed.showVideos();
+            activateNavigation("video");
+        }));
+        links.add(nav("friends", "friends", "Bạn bè", () -> showAccount("friends", "Bạn bè", account::showFriends)));
+        links.add(nav("notifications", "bell", "Thông báo",
+            () -> showAccount("notifications", "Thông báo", account::showNotifications)));
+        links.add(nav("profile", "profile", "Hồ sơ", () -> showAccount("profile", "Hồ sơ", account::showProfile)));
+        links.add(nav("settings", "settings", "Cài đặt", () -> showAccount("settings", "Cài đặt", account::showSettings)));
         rail.add(links, BorderLayout.NORTH);
-        rail.add(DesktopUi.button("Đăng xuất", this::signOut), BorderLayout.SOUTH);
+
+        var userPanel = DesktopUi.panel(new BorderLayout(8, 0), BACKGROUND);
+        userPanel.setBorder(new EmptyBorder(10, 12, 14, 12));
+        userPanel.add(DesktopUi.avatar(DesktopUi.name(user), 38), BorderLayout.WEST);
+        var userDetails = DesktopUi.panel(new GridLayout(0, 1, 0, 2), BACKGROUND);
+        userDetails.add(label(DesktopUi.name(user), 13, DesktopUi.TEXT, true));
+        userDetails.add(label("@" + user.path("username").asText("user"), 11, DesktopUi.MUTED, false));
+        userPanel.add(userDetails, BorderLayout.CENTER);
+        userPanel.add(DesktopUi.iconButton("logout", "Đăng xuất", this::signOut), BorderLayout.EAST);
+        rail.add(userPanel, BorderLayout.SOUTH);
+        JButton notifications = navigation.get("notifications");
         root.add(rail, BorderLayout.WEST);
         root.add(views, BorderLayout.CENTER);
         frame.setContentPane(root);
         frame.revalidate();
         frame.repaint();
+        activateNavigation("chat");
         ChatPanel sessionChat = chat;
         var sessionApi = api;
         String ownId = DesktopUi.id(user);
@@ -465,16 +509,18 @@ public final class ShrimpleDesktop {
         realtime = new Realtime(api, showOnline, (name, data) -> SwingUtilities.invokeLater(() -> {
             if (chat != sessionChat) return;
             sessionChat.event(name, data);
-            if (name.equals("newNotification")) notifications.setText("Thông báo •");
+            if (name.equals("newNotification")) {
+                notifications.setToolTipText("Có thông báo mới");
+                if (!Boolean.TRUE.equals(notifications.getClientProperty("nav-active"))) {
+                    notifications.setIcon(DesktopUi.colorIcon("bell", 22));
+                }
+            }
             account.event(name);
             groupCalls.event(name, data);
-            drawing.event(name, data);
             if (!(name.equals("callUser") && groupCalls.joiningOrActive())) calls.handle(name, data);
         }));
         calls = new DirectCalls(frame, user, realtime);
         groupCalls = new GroupCalls(frame, realtime);
-        drawing = new ChatDrawing(frame, realtime);
-        chat.setDrawing(drawing::show);
         chat.setCall((peer, video) -> {
             if (groupCalls.joiningOrActive()) JOptionPane.showMessageDialog(frame, "Hãy rời phòng thoại nhóm để gọi riêng.");
             else calls.start(peer, video);
@@ -487,10 +533,32 @@ public final class ShrimpleDesktop {
     }
 
     private void showView(String key, String title) {
+        if (!"chat".equals(key)) chat.hidden();
         layout.show(views, key);
         frame.setTitle("Shrimple | " + title);
+        activateNavigation(key);
         if ("chat".equals(key)) chat.shown();
-        if ("feed".equals(key)) feed.shown();
+        if ("feed".equals(key)) feed.showFeed();
+    }
+
+    private JButton nav(String key, String icon, String title, Runnable action) {
+        JButton button = DesktopUi.navigationButton(icon, title, action);
+        button.setAlignmentX(Component.LEFT_ALIGNMENT);
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
+        navigation.put(key, button);
+        return button;
+    }
+
+    private void activateNavigation(String key) {
+        navigation.forEach((name, button) -> DesktopUi.setNavigationActive(button, name.equals(key)));
+    }
+
+    private void showAccount(String section, String title, Runnable show) {
+        chat.hidden();
+        layout.show(views, "account");
+        frame.setTitle("Shrimple | " + title);
+        show.run();
+        activateNavigation(section);
     }
 
     private void signOut() {
@@ -498,7 +566,6 @@ public final class ShrimpleDesktop {
         authenticating = true;
         if (calls != null) calls.close();
         if (groupCalls != null) groupCalls.stop(true);
-        if (drawing != null) drawing.close();
         if (realtime != null) realtime.close();
         if (chat != null) chat.close();
         if (account != null) account.close();
@@ -506,7 +573,6 @@ public final class ShrimpleDesktop {
         realtime = null;
         calls = null;
         groupCalls = null;
-        drawing = null;
         chat = null;
         account = null;
         feed = null;

@@ -80,3 +80,79 @@ Integration interop tạo hai user fixture trong Mongo tạm, kết bạn, đăn
 5. QS-B01/B02/B03/B05/B11 và các QA gates vẫn tồn tại. Java dùng cùng backend nên không giải quyết privacy, cascade deletion hoặc TURN/NAT chỉ bằng việc build desktop.
 
 Không dùng kết quả test/build để khẳng định giao diện giống 95%, toàn bộ bài toán đã chuyển sang Java, hay cấu hình tài khoản cloud của người dùng đã hoàn tất.
+
+## Cập nhật chat Swing (2026-12-08)
+
+- Điều hướng desktop có icon màu; bảng tin hiển thị preview ảnh và thumbnail video (phát bằng trình duyệt/ứng dụng hệ thống), hỗ trợ URL media tương đối và ảnh Cloudinary chuyển sang JPEG để preview.
+- Chat hiển thị preview ảnh/thumbnail video, cung cấp mở/tải tệp, và hiển thị tọa độ kèm nút mở Google Maps. Khi Socket.IO mất kết nối, hội thoại đang mở đồng bộ tin mới nhất mỗi 2,5 giây; realtime vẫn là đường chính. Java có nút bắt đầu tin nhắn mới, reaction nhanh, panel thông tin và lớp chat bo tròn.
+- Vẽ được tạm tắt ở Java theo yêu cầu; implementation `ChatDrawing` được giữ lại. File và voice vẫn phụ thuộc Cloudinary. Log người dùng đã cung cấp có `Invalid Signature`, nên cần sửa đúng cấu hình Cloudinary runtime phía backend; không đọc hoặc lưu secret. Web voice giờ dừng track microphone cả khi không có dữ liệu và hiển thị lỗi upload từ API.
+- Backend lấy danh sách bạn bè và direct conversations song song trước khi đồng bộ hội thoại còn thiếu; test xác nhận hành vi tạo conversation cũ vẫn giữ. Đây là tối ưu giảm một lượt round-trip ở endpoint danh sách, chưa chứng minh đã xử lý độ trễ gần một phút.
+- Kiểm tra trước đó: server **25 pass / 1 skip**; client **8/8 pass**, lint **0 lỗi / 9 cảnh báo**, build pass (3509 modules, cảnh báo chunk/import như trên); Java test **12/12 pass**.
+- Cập nhật Java vị trí (2026-12-08): Maven biên dịch 17 source Java và chạy **14/14 tests pass**, gồm kiểm tra tọa độ hợp lệ. Chia sẻ vị trí mở trang localhost trong browser để xin quyền Geolocation rồi trả tọa độ về Swing; chưa kiểm thử tương tác cấp quyền hoặc định vị trên thiết bị thật. `mvnw.ps1 clean test` không xóa được JAR trong `target` do file đang bị tiến trình khác giữ mở; `mvnw.ps1 test` chạy thành công.
+- VS Code Problems vẫn báo 35 lỗi `ChatPanel.java`, gồm helper bị cho là thiếu dù có trong file trên đĩa và lỗi ở dòng vượt EOF; chưa thể xác nhận đó là buffer chưa lưu hay Java Language Server cũ. Lệnh clean bị ngắt do có thao tác người dùng trong VS Code. Lần khởi chạy debugger mới báo Maven build exit code 1; nguyên nhân chi tiết chưa lấy được, nên chưa khởi chạy lại và chưa nghiệm thu camera, media Cloudinary, mạng gọi hoặc độ trễ thật.
+
+## Làm mới giao diện Swing (2026-12-08)
+
+- Bảng tin có tiêu đề/mô tả, tab có trạng thái hiện hành, khu vực tìm kiếm/đăng bài gọn hơn và thẻ bài bo góc với avatar, tên/tài khoản, thời gian tương đối. Thao tác sửa/quyền riêng tư/xóa bài của mình nằm trong menu `⋯`; thao tác thích, bình luận, lưu và đăng lại ở hàng riêng.
+- Tin nhắn có dấu `⋯` khi rê/chọn; bấm khu vực dấu ba chấm hoặc chuột phải mở menu hành động. Bảng thông tin hội thoại được tổ chức thành phần đầu và các mục thao tác/nội dung/thành viên.
+- Hồ sơ hiện giữ thông tin và chỉnh sửa cá nhân; thông báo, quyền riêng tư, mật khẩu, danh sách chặn và xóa tài khoản chuyển sang màn Cài đặt riêng. Các nút và tiêu đề nhóm trong bạn bè/thông báo dùng chung kiểu nút và phân cấp hàng mới.
+- Kiểm tra: Maven đã biên dịch lại **17 source Java**; `mvnw.ps1 test` pass **14/14**. Thử mở UI bằng Java debugger nhưng tool báo Maven build exit 1 và không tạo debug session; không thử khởi chạy vòng lại. VS Code Problems vẫn liệt kê lỗi cú pháp cũ ở `ChatPanel.java`/`DesktopUi.java`, dù Maven vừa biên dịch thành công; nguyên nhân chênh lệch chưa xác định. Chưa duyệt trực quan tất cả màn hình/kích thước và chưa đo mức tương đồng với web; không xem kết quả build là nghiệm thu UI.
+
+## Chỉnh theo ảnh người dùng (2026-12-08)
+
+- Khôi phục nút chọn ảnh/video trong hộp đăng bài Swing sau khi người dùng làm rõ nút cần bỏ nằm trong hội thoại.
+- Placeholder ảnh chat lỗi/đang tải gọn hơn (164 × 72), căn trái; lý do lỗi nằm trong tooltip và nhấp đúp vẫn mở URL media.
+- Backend nay chấp nhận `CLOUDINARY_URL` hoặc ba biến riêng. Regression kiểm tra parse URL và cấu hình riêng; chưa upload live với Cloudinary product của người dùng. Cần restart backend sau cập nhật code; API secret không được đọc/in trong quá trình làm việc.
+- Thêm seed demo chỉ cho `127.0.0.1`/`localhost`/`::1` và DB `shrimple_demo`. Seed đã tạo ba account local; script từ chối host/database khác và không đọc `server/.env`.
+- Kiểm tra thực chạy: server **27 pass / 1 skip**; Java biên dịch 17 source, **14/14 tests pass**; `git diff --check` pass. Tài khoản demo chỉ dùng được khi backend nối đúng local DB `shrimple_demo`; chưa xác nhận backend đang dùng DB đó.
+- Làm rõ giao diện hội thoại: bỏ nút bút vẽ khỏi header/menu chat web và menu công cụ chat; không xóa implementation/lớp nét vẽ. Trong Java, dấu `⋯` tròn nằm cạnh dưới, đối diện tin nhắn và luôn hiện; vùng click mở menu theo đúng cạnh đó. Bỏ nút Thao tác khỏi thanh tiêu đề; menu gắn trực tiếp với từng tin nhắn. Bảng thông tin cố định chiều cao hero, cấm cuộn ngang và xếp nút một cột. Java package/test pass **14/14**; client lint **0 lỗi/9 cảnh báo**, build pass với cảnh báo chunk/import đã biết.
+
+## Sửa lỗi bố cục Video Swing (2026-12-09)
+
+- Theo ảnh người dùng, gom player video và các thao tác thích/bình luận/lưu/đăng lại thành một cụm canh giữa; bỏ cột GridBag có trọng số đẩy cụm thao tác ra mép phải.
+- Thay nhãn lượt thích/bình luận chứa HTML bị cấu hình Swing in nguyên văn bằng nhãn số lượng và mô tả riêng.
+- `mvnw.ps1 -q -DskipTests package` hoàn tất; không chạy test. Đã khởi chạy JAR mới, nhưng tiện ích Computer Use không trả cửa sổ JVM trong danh sách cửa sổ để chụp xác nhận sau sửa; chưa nghiệm thu trực quan hoặc các màn khác.
+
+## Co giãn giao diện Java theo kích thước cửa sổ (2026-12-09)
+
+- Feed giới hạn thẻ bài ở 620 px như cột timeline web, giữ khung video trong 760 px và tính lại kích thước player theo viewport. Thumbnail bài viết được scale theo kích thước tile hiện tại; lưới 1/2/3/4 ảnh dùng khung cân đối. Đã bổ sung cuộn con lăn cho feed thường trong khi giữ cuộn từng video.
+- Chat và danh sách cuộc trò chuyện theo chiều rộng viewport; panel thông tin và sidebar co theo kích thước cửa sổ. Ảnh tin nhắn giữ nguyên tỉ lệ, giới hạn theo chiều ngang còn trống; chiều cao hàng được tính lại khi preview ảnh tải xong hoặc viewport đổi cỡ. Tên tệp dài trong bubble ảnh được rút gọn thay vì ép rộng hàng.
+- Renderer chat cache tối đa 512 biến thể hàng để cuộn không dựng lại cây Swing và scale ảnh mỗi lần vẽ; tin nhắn thay đổi và preview mới chỉ làm mới hàng liên quan. Kiểm tra Maven package với `-DskipTests` pass; chưa chạy tests hoặc kiểm tra cuộn trực quan.
+- Java chat xử lý sự kiện Socket.IO `getOnlineUsers` theo danh sách ID đã được server lọc theo cài đặt riêng tư. Hiển thị chấm trạng thái ở avatar hội thoại 1-1, trạng thái hoạt động/ngoại tuyến ở header và thông tin chat, cùng trạng thái thành viên nhóm; xóa trạng thái tạm thời khi socket ngắt. Maven package với `-DskipTests` pass; chưa xác minh trực quan nhiều client.
+- Thanh công cụ feed thu nhỏ ô tìm kiếm khi thiếu chỗ; form đăng nhập có thể co vào cột phải ở kích thước cửa sổ nhỏ hơn.
+- `mvnw.ps1 -q -DskipTests package` pass sau cập nhật; không chạy tests. Chưa có screenshot kiểm tra trực quan sau sửa, do cửa sổ JVM không được công cụ Computer Use liệt kê.
+
+## Hộp chọn tệp, ghi âm và nghe âm thanh trong Swing (2026-12-09)
+
+- `AttachmentPicker`: hộp thoại tối, nhãn tiếng Việt, lối tắt thư mục, ảnh preview đọc bằng worker và xác nhận Gửi ảnh/Gửi tệp; chọn/hủy chưa gọi API. Chặn tệp trên 50 MiB trước khi upload, đồng bộ giới hạn upload hiện tại của backend.
+- `VoiceNote`: nút micro trong composer, bắt đầu/dừng riêng, thời lượng và mức âm lấy từ PCM thực, dừng tự động sau 60 giây, nghe thử/ghi lại/gửi riêng. Hủy/đóng ngắt micro và xóa bản ghi chưa gửi; chờ player nghe thử nhả file trước khi chuyển quyền sở hữu file cho upload.
+- `AudioPlayer`: điều khiển Swing trên JavaFX Media native, không gọi browser/WebView khi nghe âm thanh. Có phát/tạm dừng/tua, thời gian và lỗi tải; đóng/rời chat/chuyển hội thoại giải phóng player. Cloudinary WebM/OGG/Opus/FLAC dùng rendition MP3, URL vẫn qua allowlist media hiện có.
+- `powershell -NoProfile -ExecutionPolicy Bypass -File .\mvnw.ps1 -q package` từ `java-desktop/` pass, **15/15 tests**, gồm regression cho URL audio và giữ kiểm tra host. `git diff --check` pass trên các file liên quan; có cảnh báo đổi LF/CRLF.
+- Chạy GUI smoke bằng ảnh mẫu và WAV im lặng: chọn/confirm ảnh, mở/hủy recorder không thu micro, native WAV ready/play/pause/seek/close đều pass. Đã xem ảnh chụp hộp chọn ảnh, recorder và player dưới `java-desktop/target/ui-review/`. Lần đầu sandbox không truy cập Windows Shell; chạy cùng probe ngoài sandbox thành công. Cảnh báo JavaFX unnamed module/native access vẫn còn.
+- Chưa thu micro thật, gửi bản ghi lên backend thật hoặc kiểm chứng rendition MP3 Cloudinary với tài khoản người dùng. Không gọi đây là nghiệm thu thiết bị hoặc codec đầy đủ.
+
+## Định vị Windows trong Swing (2026-12-09)
+
+- Thay `BrowserGeolocation` bằng `WindowsGeolocation` (.NET GeoCoordinateWatcher qua Windows PowerShell STA ẩn). Đã kiểm tra không còn consumer của bridge browser trước khi gỡ bridge và chuyển regression tọa độ sang provider mới. Không mở trình duyệt hoặc HTTP loopback cho vị trí.
+- `LocationDialog`: người dùng chủ động Lấy vị trí, preview tọa độ/sai số, xác nhận Gửi; có thử lại, hủy và mở Cài đặt vị trí Windows. Hủy/rời chat/đổi hội thoại đóng tiến trình đang chờ. Giữ nguyên contract location `lat/lng/address` dùng chung với web.
+- Validation: miền latitude/longitude, kiểu dữ liệu, độ chính xác không âm, timestamp không quá 120 giây/không tương lai quá 30 giây, output tối đa 4096 byte. Provider giới hạn 25 giây; Java timeout toàn tiến trình 35 giây. Không log tọa độ hoặc thay bằng vị trí giả khi không lấy được.
+- `System.Device` tải được và khởi tạo `GeoCoordinateWatcher` được trên máy; kiểm tra cú pháp bridge bằng Windows PowerShell pass. Không gọi Start trong probe này, không thu tọa độ thật.
+- Maven package và **20/20 tests pass** trong output riêng `java-desktop/target/location-review/`, với POM tạm chỉ đổi build.directory. `clean package` ở target mặc định bị khóa bởi JAR của client đang mở; không dừng client của người dùng. POM tạm đã xóa. Regression mới kiểm tra dữ liệu hợp lệ/lỗi/quyền/stale/output giới hạn/exit code/timeout/cancel trước và trong startup.
+- GUI smoke bằng provider giả: preview và xác nhận Gửi, quyền bị từ chối, Hủy dọn tiến trình đều pass. Đã xem ảnh chụp `target/location-review/ui-review/location-preview.png` và `location-permission.png`. Không gửi tin qua backend thật hoặc định vị thiết bị thật; độ chính xác phụ thuộc provider và quyền Windows. `git diff --check` pass trên file liên quan.
+
+## Reaction, chọn emoji và bình chọn trong chat Swing (2026-12-09)
+
+- FR-09/FR-24: tách reaction khỏi text body, hiển thị chip icon/count trên text/image/video/audio/file/location/poll; nhận `messageReaction` cập nhật partial và invalidate cache dòng. Chip của mình có màu và giữ raw alias khi bấm lại để server bỏ chọn đúng reaction. Sáu icon cơ bản vẽ Java2D; emoji khác dùng font hệ thống, văn bản chat dùng logical font giữ dấu tiếng Việt.
+- Bảng emoji cạnh input chèn tại caret/vùng chọn; menu và thanh reaction nhanh dùng cùng picker. Chat nhóm có nút tạo poll; form thêm/xóa 2–10 đáp án và kiểm tra question/option length như web, pending/lỗi giữ form để thử lại.
+- Thẻ poll có đáp án bấm trực tiếp, đã chọn, phần trăm/số phiếu/tổng lượt, trạng thái kết thúc và nút đóng theo membership/creator/admin. Click trong renderer JList được định tuyến rõ; Enter mở menu. Request pending theo message, giữ dữ liệu cũ khi lỗi và cho thử lại; server vẫn là authority.
+- Maven package ở output riêng `target/interactions-review/` pass, **28/28 tests**. Có **8 regression mới**: alias/raw toggle, reaction mọi type + socket update, closed/pending hit testing, populated voter/tổng phiếu, validation/font tiếng Việt, click vote→HTTP optionId + chống request trùng, quyền nút đóng, HTTP failure→retry. Test dùng HTTP loopback giả, không DB thật.
+- GUI smoke pass với lịch sử mẫu: render reaction/poll, popup emoji, chèn thay selection, form tạo bình chọn; đã xem ảnh `target/ui-interactions/chat-reactions-poll.png`, `chat-emoji-picker.png`, `poll-composer.png`. Chưa chạy hai tài khoản Java↔web trên backend thật cho các thay đổi này; không tuyên bố nghiệm thu đa client. `git diff --check` pass; thay đổi chưa commit.
+
+## Sửa emoji thành ô vuông trong Java (2026-12-09)
+
+- Thay bộ icon sáu biểu tượng Java2D/font máy bằng 48 PNG Twemoji v14.0.2 đi kèm trong `src/main/resources/emoji/`. Cùng ảnh được dùng cho picker, input, message body và chip reaction; icon scale được cache. Có NOTICE, giấy phép CC BY 4.0 và manifest SHA-256; đã đối chiếu **48/48 hashes**.
+- `EmojiText` dùng StyledDocument giữ nguyên Unicode và thuộc tính icon cho từng span UTF-16. View riêng xử lý leaf đổi từ chữ sang icon, tránh lỗi icon cuối dòng; dùng FlowStrategy phù hợp cho đoạn chữ/ảnh, wrap chuỗi emoji dài thành nhiều dòng cân đối. Chèn, xóa, selection/copy và con trỏ qua surrogate pair giữ dữ liệu Unicode; icon lặp không gộp thành một hình. Ô soạn giữ một dòng và có viewport cuộn ngang khi nội dung dài.
+- `EmojiRenderingTest` có 6 ca: mọi asset có màu/không rơi về glyph, input/message giữ Unicode + đủ 48 span, emoji lặp và sửa/xóa, variation selector/offset, wrap + vẽ emoji cuối dòng, di chuyển con trỏ. `ChatInteractionsTest` thêm ca HTTP fake xác nhận content gửi backend đúng Unicode của cả palette, không phải ký tự thay thế của ảnh.
+- Maven package ở output riêng `target/emoji-package/` pass, **35/35 tests**. Kiểm tra JAR chứa đúng 48 PNG + NOTICE + license pass. Không ngắt client đang mở hoặc ghi đè JAR đang dùng; POM kiểm tra tạm đã xóa.
+- GUI smoke từ classpath JAR đóng gói pass; đã xem screenshot `target/emoji-review/emoji-in-compose-and-messages.png`, `emoji-picker-all-color.png`, `emoji-inserted.png`. Đã kiểm tra palette màu, đủ 48 emoji wrap trong tin, emoji lặp và chèn biểu tượng từng bị lỗi; dùng dữ liệu mẫu, không truy cập mạng trong luồng GUI. Backend thật Java↔web chưa chạy lại; kiểm tra payload dùng HTTP loopback.
+- 48 emoji của picker không còn phụ thuộc font máy; emoji ngoài palette vẫn dùng fallback hệ thống. `fetch-emoji-assets.ps1` là utility maintainer tải release cố định qua mirror, không được ứng dụng gọi lúc chạy. `git diff --check` pass; thay đổi chưa commit.

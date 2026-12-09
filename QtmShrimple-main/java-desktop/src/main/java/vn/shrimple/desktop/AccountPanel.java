@@ -11,6 +11,7 @@ import static vn.shrimple.desktop.DesktopUi.*;
 
 final class AccountPanel extends JPanel {
     private final ShrimpleApi api;
+    private final String webUrl;
     private final String ownId;
     private final Consumer<JsonNode> openConversation;
     private final Consumer<String> openPosts;
@@ -23,10 +24,11 @@ final class AccountPanel extends JPanel {
     private int generation;
     private boolean closed;
 
-    AccountPanel(ShrimpleApi api, JsonNode user, Consumer<JsonNode> openConversation, Consumer<String> openPosts,
+    AccountPanel(ShrimpleApi api, String webUrl, JsonNode user, Consumer<JsonNode> openConversation, Consumer<String> openPosts,
                  Consumer<Boolean> onlineVisibility, Runnable signedOut) {
         super(new BorderLayout(0, 12));
         this.api = api;
+        this.webUrl = webUrl;
         this.ownId = id(user);
         this.openConversation = openConversation;
         this.openPosts = openPosts;
@@ -146,19 +148,51 @@ final class AccountPanel extends JPanel {
     }
 
     void showProfile() {
-        begin("profile", "Tài khoản", ChatPanel.row(button("Đã chặn", this::showBlocked),
-            button("Đổi mật khẩu", this::changePassword)));
+        begin("profile", "Hồ sơ của tôi", panel(new BorderLayout(), BACKGROUND));
         display(() -> api.request("GET", "/api/users/" + ownId, null), person -> {
+            section("HỒ SƠ CỦA TÔI");
             addRow(name(person), "@" + person.path("username").asText(""), button("Bài viết", () -> openPosts.accept(ownId)),
+                button("Mã QR kết bạn", () -> InviteQr.show(this, "Mã QR kết bạn của tôi",
+                    webUrl + "/feed/profile/" + ownId + "?action=add_friend")),
                 button("Sửa hồ sơ", () -> editProfile(person)), button("Đổi ảnh", this::editAvatar));
-            addRow("Giới thiệu", person.path("bio").asText(""));
-            addRow("Trường học", person.path("school").asText(""));
-            addRow("Công việc", person.path("workplace").asText(""));
-            addRow("Cài đặt thông báo", "", button("Chỉnh sửa", () -> editNotificationSettings(person)));
-            addRow("Quyền riêng tư", "", button("Chỉnh sửa", () -> editPrivacy(person.path("privacy"))));
-            addRow("Vị trí hồ sơ", person.path("location").path("province").asText(""), button("Chỉnh sửa", () -> editLocation(person)));
-            addRow("Quản lý tài khoản", "", button("Xóa tài khoản", this::deleteAccount));
+            section("THÔNG TIN CÁ NHÂN");
+            addRow("Giới thiệu", person.path("bio").asText("Chưa cập nhật"));
+            addRow("Trường học", person.path("school").asText("Chưa cập nhật"));
+            addRow("Chuyên ngành", person.path("major").asText("Chưa cập nhật"));
+            addRow("Công việc", person.path("workplace").asText("Chưa cập nhật"));
+            String province = person.path("location").path("province").asText("");
+            addRow("Vị trí hồ sơ", province.isBlank() ? "Chưa cập nhật" : province,
+                button("Chỉnh sửa", () -> editLocation(person)));
         });
+    }
+
+    void showSettings() {
+        begin("settings", "Cài đặt", panel(new BorderLayout(), BACKGROUND));
+        display(() -> api.request("GET", "/api/users/" + ownId, null), person -> {
+            section("THÔNG BÁO");
+            var settings = person.path("settings");
+            addRow("Tùy chọn thông báo",
+                "Âm thanh: " + (settings.path("soundEnabled").asBoolean(true) ? "Bật" : "Tắt") +
+                    " · Thông báo desktop: " + (settings.path("desktopNotifications").asBoolean() ? "Bật" : "Tắt"),
+                button("Chỉnh sửa", () -> editNotificationSettings(person)));
+            section("QUYỀN RIÊNG TƯ");
+            addRow("Ai có thể nhắn tin", messageAudience(person.path("privacy").path("whoCanMessage").asText("Everyone")),
+                button("Chỉnh sửa", () -> editPrivacy(person.path("privacy"))));
+            section("BẢO MẬT TÀI KHOẢN");
+            addRow("Mật khẩu", "Đổi mật khẩu tài khoản Shrimple", button("Đổi mật khẩu", this::changePassword));
+            addRow("Danh sách chặn", "Quản lý các tài khoản bạn đã chặn", button("Mở danh sách", this::showBlocked));
+            section("QUẢN LÝ TÀI KHOẢN");
+            addRow("Xóa tài khoản", "Bài viết và tin nhắn đã gửi có thể vẫn còn trên máy chủ.",
+                button("Xóa tài khoản", this::deleteAccount));
+        });
+    }
+
+    private static String messageAudience(String value) {
+        return switch (value) {
+            case "Friends" -> "Chỉ bạn bè";
+            case "Nobody" -> "Không ai";
+            default -> "Mọi người";
+        };
     }
 
     private void editPrivacy(JsonNode privacy) {
@@ -187,7 +221,7 @@ final class AccountPanel extends JPanel {
         toggles.forEach((key, toggle) -> body.put(key, toggle.isSelected()));
         change("PUT", "/api/users/privacy", body, () -> {
             onlineVisibility.accept(body.path("showOnlineStatus").asBoolean());
-            showProfile();
+            showSettings();
         });
     }
 
@@ -216,7 +250,10 @@ final class AccountPanel extends JPanel {
     }
 
     private void showBlocked() {
-        begin("blocked", "Tài khoản đã chặn", button("Quay lại tài khoản", this::showProfile));
+        String returnScreen = screen;
+        Runnable back = "settings".equals(returnScreen) ? this::showSettings
+            : "friends".equals(returnScreen) ? this::showFriends : this::showProfile;
+        begin("blocked", "Tài khoản đã chặn", button("Quay lại", back));
         display(() -> api.request("GET", "/api/users/blocked", null), values -> {
             if (values.isEmpty()) section("Danh sách trống");
             values.forEach(person -> addRow(name(person), person.path("username").asText(""), button("Bỏ chặn", () ->
@@ -245,7 +282,7 @@ final class AccountPanel extends JPanel {
         var desktop = new JCheckBox("Thông báo trên máy tính", settings.path("desktopNotifications").asBoolean());
         if (JOptionPane.showConfirmDialog(this, new Object[]{sound, desktop}, "Cài đặt thông báo",
             JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) change("PUT", "/api/users/settings",
-            ShrimpleApi.object().put("soundEnabled", sound.isSelected()).put("desktopNotifications", desktop.isSelected()), this::showProfile);
+            ShrimpleApi.object().put("soundEnabled", sound.isSelected()).put("desktopNotifications", desktop.isSelected()), this::showSettings);
     }
 
     private void changePassword() {
@@ -299,6 +336,7 @@ final class AccountPanel extends JPanel {
         var heading = label(title);
         heading.setFont(heading.getFont().deriveFont(Font.BOLD, 22f));
         header.add(heading, BorderLayout.NORTH);
+        styleControls(controls);
         header.add(controls, BorderLayout.CENTER);
         rows.removeAll();
         revalidate();
@@ -308,14 +346,39 @@ final class AccountPanel extends JPanel {
     private void section(String text) {
         var title = label(text);
         title.setForeground(ACCENT);
-        title.setBorder(new EmptyBorder(4, 8, 4, 8));
+        title.setFont(title.getFont().deriveFont(Font.BOLD, 11f));
+        title.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER),
+            new EmptyBorder(12, 8, 6, 8)));
         rows.add(title);
     }
 
     private void addRow(String title, String description, JButton... commands) {
         var row = ChatPanel.cell(title, description, false, false);
-        if (commands.length > 0) row.add(ChatPanel.row(commands), BorderLayout.EAST);
+        if (commands.length > 0) {
+            for (JButton command : commands) styleActionButton(command);
+            row.add(ChatPanel.row(commands), BorderLayout.EAST);
+        }
         rows.add(row);
+    }
+
+    private static void styleActionButton(JButton button) {
+        button.setFont(button.getFont().deriveFont(Font.BOLD, 11f));
+        button.setFocusPainted(false);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setBackground(new Color(25, 28, 33));
+        button.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(DesktopUi.BORDER, 1, true), new EmptyBorder(6, 9, 6, 9)));
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseEntered(java.awt.event.MouseEvent event) { button.setBackground(new Color(42, 33, 28)); }
+            @Override public void mouseExited(java.awt.event.MouseEvent event) { button.setBackground(new Color(25, 28, 33)); }
+        });
+    }
+
+    private static void styleControls(Component component) {
+        if (component instanceof JButton button) styleActionButton(button);
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) styleControls(child);
+        }
     }
 
     private <T> void display(Callable<T> request, Consumer<T> success) {

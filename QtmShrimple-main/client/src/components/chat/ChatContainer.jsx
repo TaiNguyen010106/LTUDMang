@@ -14,7 +14,7 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 const cx = classNames.bind(styles);
 
 const ChatContainer = ({ onCloseChatInfo, isShowChatInfo }) => {
-    const { activeConversationId, setActiveConversationId, conversations, fetchConversations, setIsDrawModeOpen } = useChatStore();
+    const { activeConversationId, setActiveConversationId, conversations, fetchConversations } = useChatStore();
     const [searchParams] = useSearchParams();
 
     // Đồng bộ URL -> Store
@@ -71,7 +71,7 @@ const ChatContainer = ({ onCloseChatInfo, isShowChatInfo }) => {
                 </div>
 
                 <div className={cx("footer")}>
-                    <ChatInput onOpenDrawTool={() => setIsDrawModeOpen(true)} />
+                    <ChatInput />
                 </div>
             </div>
 

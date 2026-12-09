@@ -113,7 +113,7 @@ const messageSchema = mongoose.Schema({
 })
 // sap xep theo conversationId theo thu tu tang dan, createAt theo thu tu giam dan
 //  => tin nhan moi nhat se nam o tren cung
-messageSchema.index({conversationId: 1, createdAt: -1})
+messageSchema.index({conversationId: 1, createdAt: -1, _id: -1})
 
 const Message = mongoose.model('Message', messageSchema);
 export default Message

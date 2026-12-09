@@ -221,7 +221,7 @@ export const uploadChatFile = async (req, res) => {
         const cloudResponse = await uploadToCloudinary(localPath);
 
         if (!cloudResponse) {
-            return res.status(500).json({ message: "Failed to upload file to cloud storage" });
+            return res.status(500).json({ message: "Không tải được file lên Cloudinary. Kiểm tra cấu hình và kết nối Cloudinary của backend." });
         }
 
         return res.status(200).json({

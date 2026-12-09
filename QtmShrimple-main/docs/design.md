@@ -2,6 +2,12 @@
 
 **2026-12-02 · Java Swing.** Desktop dùng REST cho nội dung lưu trong MongoDB và Socket.IO với JWT cho sự kiện realtime. Màn chat tải lại lịch sử sau sự kiện và sau khi kết nối lại. Các cửa sổ cuộc gọi dùng WebRTC native và các sự kiện signaling chung. Google đăng nhập qua trình duyệt hệ thống và đổi mã PKCE dùng một lần trên loopback. [Hướng dẫn](../java-desktop/README.md) · [Evidence](./validation/java-desktop.md) · [Đối chiếu tính năng](../java-desktop/DIFFERENCES.md).
 
+**2026-12-09 · Media trong chat Swing.** `AttachmentPicker` cung cấp hộp chọn ảnh/tệp tối, preview ảnh cục bộ và xác nhận trước khi gửi. `VoiceNote` ghi PCM/WAV bằng Java Sound, có mức âm micro, giới hạn 60 giây, nghe thử/ghi lại/gửi riêng. `AudioPlayer` dùng nút và thanh tua Swing trên JavaFX Media native, không mở browser/WebView khi nghe âm thanh. WebM/Opus trên Cloudinary video/upload được yêu cầu ở dạng MP3; codec/biến đổi Cloudinary và micro thật còn cần nghiệm thu. Đóng player hoặc rời chat giải phóng player; hủy bản ghi dừng micro và dọn tệp tạm.
+
+**2026-12-09 · Vị trí Swing.** `WindowsGeolocation.Request` gọi Windows Location API bằng `System.Device.Location.GeoCoordinateWatcher` qua Windows PowerShell ẩn, STA, không profile. Chỉ khởi chạy khi người dùng bấm Lấy vị trí; không có loopback/browser hoặc dịch vụ định vị IP. `LocationDialog` hiển thị tọa độ và sai số trước khi xác nhận Gửi. Từ chối tọa độ sai miền, dữ liệu quá 120 giây hoặc timestamp tương lai; chờ provider tối đa 25 giây, Java giới hạn cả tiến trình 35 giây. Hủy/đóng/đổi hội thoại giải phóng tiến trình và không gửi vị trí. Nút Cài đặt mở `ms-settings:privacy-location` theo thao tác người dùng. Contract tin nhắn location vẫn là JSON `lat/lng/address` trong content. [Microsoft: GeoCoordinateWatcher](https://learn.microsoft.com/en-us/dotnet/api/system.device.location.geocoordinatewatcher?view=netframework-4.8.1).
+
+**2026-12-09 · Reaction/emoji/poll Swing (FR-09/FR-24).** `MessageReactions` hiển thị chip icon/số lượng bên dưới mọi loại tin chưa thu hồi; đánh dấu reaction của mình và giữ giá trị gốc khi toggle các alias like/love/haha/wow/sad/angry. `ChatEmoji` có popup chèn Unicode tại caret/vùng chọn; 48 emoji trong palette dùng ảnh Twemoji v14.0.2 đi kèm, cùng bộ ảnh cho picker/input/message/reaction; `EmojiText` giữ Unicode trong StyledDocument và vẽ IconView cho span emoji, văn bản dùng logical font giữ dấu tiếng Việt. `PollCard` hiển thị checkbox, tỷ lệ theo tổng lượt vote, số phiếu, trạng thái đã chọn/đã đóng và nút đóng theo quyền hiện tại. `ChatCellActions` định tuyến click qua cây renderer JList; Enter mở menu tin nhắn để truy cập thao tác bằng bàn phím. `PollComposer` tạo 2–10 đáp án, question250/option150, giữ form khi lỗi. REST và socket giữ nguyên theo [hợp đồng poll](./group-roles.md#poll); client khóa từng message khi pending, hiển thị lỗi/retry, cập nhật partial reaction hoặc message trả về thay vì tải lại toàn lịch sử. Server vẫn kiểm tra JWT/member/creator/admin.
+
 Cập nhật: **2026-10-08**. Trạng thái: mô tả thiết kế thực thi hiện tại + khoảng trống cần hoàn thiện. Đọc cùng [PRD](./prd.md), [Kanban](./kanban.md) và [Plan](./plan.md). Không có file Figma hoặc kết quả kiểm thử hình ảnh được xác nhận trong đợt khảo sát này.
 
 ## Mục lục
@@ -175,7 +181,7 @@ REST responses chưa có envelope thống nhất: có raw document, `{message}`,
 | Friend | userA, userB | sort cặp trước save, reject self; unique cặp; index mỗi bên |
 | FriendRequest | from, to, message | unique from/to; message maxLength 300; index mỗi bên |
 | Conversation | isGroup, participants[].userId/joinAt/role, group, lastMessage, unreadCounts, seenBy | participants + lastMessageAt; group.inviteToken unique sparse/select:false |
-| Message | conversationId, senderId, content/type, imgUrl/fileUrl, reactions, isRecalled, deletedForUsers, pin/forward fields | conversationId index; conversationId + createdAt; timestamps |
+| Message | conversationId, senderId, content/type, imgUrl/fileUrl, reactions, isRecalled, deletedForUsers, pin/forward fields | conversationId index; compound conversationId + createdAt desc + _id desc for paginated history sort; timestamps |
 | Post | author, content/images/video, privacy, editCount, hashtags, likes/reposts/comments | content maxlength 2000; editCount max 1; privacy enum; timestamps |
 | Hashtag | name, count, postIds, lastUsedAt | name lowercase unique/index; count min 0 |
 | Notification | recipient/sender, type, post/commentId/text, isRead | recipient index; type like/comment/reply/friend_request/friend_accept; text max 300 |
@@ -224,7 +230,7 @@ Contract đã xác minh đáng chú ý:
 - Group update body `{ name, descriptionGroup }`: tên trim 1–100, mô tả trim <=1000, return `{conversation}`. DELETE group return `{conversationId,message}`.
 - Invite GET return `{token,inviteCode,conversationId,name,avatarURL,participantsCount}`, POST return `{token,inviteCode}`; hai code là alias cùng64hex; preview `{group:{_id,name,descriptionGroup,avatarURL,memberCount,isMember}}`, không có participant list.
 - Join return `{conversation}` 201 lần đầu/200 đã member; token invalid/thu hồi trả 404.
-- Message history query `limit` mặc định 50, `cursor` là timestamp; return `{messages,nextCursor}`. Cần kiểm tra cặp thời gian trùng/cursor boundary trước khẳng định không bỏ sót.
+- Message history query `limit` mặc định 50; cursor mới là `createdAt|_id` để phân trang ổn định khi thời gian trùng, vẫn nhận cursor timestamp cũ; return `{messages,nextCursor}`.
 - Media return `{images,files}`, lấy tối đa 100 record; chưa lọc đầy đủ deletedForUsers/isRecalled.
 - Upload chat multipart field `file`; avatar field `avatar`; post route `upload.any()` nhận nhiều file.
 - Anti-Peep update gallery phải gửi faceDescriptors + modelVersion cùng lúc; verify PIN 4 số, sai 401, quá hạn mức 429. PIN 401 là lỗi nghiệp vụ cần xử lý riêng tránh interceptor refresh thừa.

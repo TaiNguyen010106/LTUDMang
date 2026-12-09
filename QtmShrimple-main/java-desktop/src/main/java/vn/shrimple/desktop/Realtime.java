@@ -61,7 +61,7 @@ final class Realtime implements AutoCloseable {
             "messagePinStatus", "newFriendRequest", "friendRequestAccepted", "friendRequestDeclined",
             "newNotification", "callUser", "callAccepted", "callUserOffline", "endCall", "getOnlineUsers",
             "groupCallStatusChanged", "groupCallError", "groupCallExistingUsers", "groupCallUserJoined", "groupCallUserLeft",
-            "groupCallEnded", "groupCallSignal", "allActiveGroupCalls", "chatScreenDrawingUpdated"}) {
+            "groupCallEnded", "groupCallSignal", "allActiveGroupCalls"}) {
             socket.on(event, args -> {
                 if (closed) return;
                 try { onEvent.accept(event, args.length == 0 || args[0] == null ? NullNode.instance : JSON.readTree(args[0].toString())); }

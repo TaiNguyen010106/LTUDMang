@@ -32,8 +32,7 @@ Không cần đổi schema Java: web và desktop dùng cùng API. Restart backen
 ## 2. Cloudinary
 
 1. Đăng ký Free và mở Console → API Keys.
-2. Trên máy, điền ba giá trị của chính product environment bạn tạo vào `server/.env`:
-   `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
+2. Trên máy, điền cấu hình của đúng product environment vào `server/.env`: hoặc `CLOUDINARY_URL` nguyên chuỗi do Cloudinary cung cấp, hoặc ba biến riêng `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Không trộn URL của một product với API key/secret từ product khác.
 3. Restart backend rồi thử upload avatar, ảnh chat, file/audio và video. Chọn file nhỏ để kiểm tra trước.
 
 Không đặt API secret ở `.env` client hoặc `desktop.properties`. App đang upload có chữ ký từ backend nên không cần tạo unsigned preset để vượt qua backend. URL media cũ không tự chuyển sang cloud mới; media hiện chưa có cơ chế private CDN theo viewer hoàn chỉnh (QS-B11).

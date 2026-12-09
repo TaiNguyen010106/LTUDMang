@@ -5,7 +5,7 @@ import classNames from 'classnames/bind';
 import { motion as Motion } from 'motion/react';
 import styles from '../../assets/css/Message.module.scss';
 import profilePic_test from "../../../public/favicon.png";
-import { X, MapPin, ExternalLink, File, Download, Pin, CornerUpRight, RotateCcw, Trash2, MoreHorizontal, PinOff, Check, CheckCheck, PhoneCall, PhoneOff, Radio, BarChart2 } from 'lucide-react';
+import { X, MapPin, ExternalLink, File, Video, Download, Pin, CornerUpRight, RotateCcw, Trash2, MoreHorizontal, PinOff, Check, CheckCheck, PhoneCall, PhoneOff, Radio, BarChart2 } from 'lucide-react';
 import { useChatStore } from "../../stores/useChatStore.js";
 import { useAuthStore } from "../../stores/useAuthStore.js";
 import { useGroupCallStore } from "../../stores/useGroupCallStore.js";
@@ -384,18 +384,20 @@ const Message = ({
                                         </a>
                                     </div>
                                 </div>
-                            ) : messageType === 'file' ? (
+                            ) : messageType === 'file' || messageType === 'video' ? (
                                 <div className={cx('file-bubble')}>
                                     <div className={cx('file-card')}>
                                         <div className={cx('file-info')}>
                                             <div className={cx('file-icon-wrapper')}>
-                                                <File size={20} />
+                                                {messageType === 'video' ? <Video size={20} /> : <File size={20} />}
                                             </div>
                                             <div className={cx('file-details')}>
                                                 <div className={cx('file-name')} title={text}>
                                                     {text || "Tệp đính kèm"}
                                                 </div>
-                                                <div className={cx('file-meta')}>Tài liệu</div>
+                                                <div className={cx('file-meta')}>
+                                                    {messageType === 'video' ? 'Video' : 'Tài liệu'}
+                                                </div>
                                             </div>
                                         </div>
                                         <a 
