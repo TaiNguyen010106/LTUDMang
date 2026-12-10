@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { nodePolyfills } from 'vite-plugin-node-polyfills'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -15,6 +16,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    tailwindcss(),
     nodePolyfills({
       // To add only specific polyfills, add them here
       include: ['events', 'util', 'stream', 'buffer', 'process'],
