@@ -1,8 +1,0 @@
-java-client/lib/
-java-client/out/
-firmware/.pio/
-wokwi/.pio/
-wokwi/sketch.ino.cpp
-wokwi/wokwi-project.zip
-tools/
-__pycache__/

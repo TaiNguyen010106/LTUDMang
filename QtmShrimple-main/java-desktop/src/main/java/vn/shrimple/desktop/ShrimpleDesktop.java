@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.awt.geom.Path2D;
 import java.nio.file.Path;
 
@@ -48,6 +50,11 @@ public final class ShrimpleDesktop {
             frame.setMinimumSize(new Dimension(800, 650));
             frame.setSize(1120, 760);
             frame.setLocationRelativeTo(null);
+            frame.addWindowFocusListener(new WindowAdapter() {
+                @Override public void windowGainedFocus(WindowEvent event) {
+                    if (chat != null) chat.windowFocused();
+                }
+            });
         }
         frame.setTitle("Shrimple");
         JPanel root = new JPanel(new BorderLayout()); root.setBackground(Color.BLACK);
@@ -465,7 +472,9 @@ public final class ShrimpleDesktop {
             feed.showFeed();
             activateNavigation("feed");
         }));
-        links.add(nav("chat", "chat", "Tin nhắn", () -> showView("chat", "Tin nhắn")));
+        JButton messages = nav("chat", "chat", "Tin nhắn", () -> showView("chat", "Tin nhắn"));
+        chat.setUnreadCountListener(count -> DesktopUi.setNavigationUnread(messages, count));
+        links.add(messages);
         links.add(nav("video", "video", "Video", () -> {
             chat.hidden();
             layout.show(views, "feed");

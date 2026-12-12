@@ -1,8 +1,0 @@
-[60324:52736:1017/141843.441:WARNING:chrome\browser\process_singleton_win.cc:252] Lock file exists but is writable.
-[60324:44104:1017/141843.555:ERROR:chrome\installer\util\google_update_settings_win.cc:270] Failed opening key Software\Chromium to set usagestats; result: 5
-[60324:52736:1017/141843.633:WARNING:chrome\browser\signin\account_consistency_mode_manager.cc:74] Desktop Identity Consistency cannot be enabled as no OAuth client ID and client secret have been configured.
-[60324:58904:1017/142237.216:WARNING:cef\libcef\browser\browser_info.cc:370] Returning a speculative frame for [11,9]
-[60324:52736:1017/142237.942:WARNING:cef\libcef\browser\browser_info.cc:370] Returning a speculative frame for [11,9]
-[60324:52736:1017/142237.943:WARNING:cef\libcef\browser\browser_info.cc:370] Returning a speculative frame for [11,9]
-[60324:52736:1017/142237.943:WARNING:cef\libcef\browser\browser_info.cc:370] Returning a speculative frame for [11,9]
-[60324:52736:1017/142237.943:WARNING:cef\libcef\browser\browser_info.cc:370] Returning a speculative frame for [11,9]

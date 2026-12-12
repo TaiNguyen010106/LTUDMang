@@ -37,12 +37,24 @@ final class MessageReactions {
         int columns = Math.max(1, Math.min(summaries.size(), Math.min(6, Math.max(1, width - 36) / 64)));
         var badges = panel(new GridLayout(0, columns, 5, 4), BACKGROUND);
         for (var summary : summaries) {
-            var chip = new JButton(Integer.toString(summary.count()), ChatEmoji.icon(summary.emoji(), 18));
+            var chip = new JButton(Integer.toString(summary.count()), ChatEmoji.icon(summary.emoji(), 18)) {
+                @Override protected void paintComponent(Graphics graphics) {
+                    var drawing = (Graphics2D) graphics.create();
+                    drawing.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    drawing.setColor(getBackground());
+                    int height = getHeight();
+                    drawing.fillRoundRect(0, 0, getWidth(), height, height, height);
+                    drawing.dispose();
+                    super.paintComponent(graphics);
+                }
+            };
             chip.setFont(new Font("SansSerif", Font.BOLD, 11));
             chip.setIconTextGap(4);
+            chip.setContentAreaFilled(false);
+            chip.setOpaque(false);
             chip.setBackground(summary.mine() ? new Color(72, 42, 26) : new Color(26, 30, 34));
             chip.setForeground(TEXT);
-            chip.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(summary.mine() ? ACCENT : BORDER, 1, true), new EmptyBorder(3, 6, 3, 6)));
+            chip.setBorder(new EmptyBorder(4, 7, 4, 7));
             chip.setToolTipText(summary.people());
             chip.getAccessibleContext().setAccessibleName(summary.emoji() + " · " + summary.count() + " · " + summary.people());
             chip.putClientProperty("chat-action", "react:" + summary.actionValue());
