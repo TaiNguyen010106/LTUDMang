@@ -44,7 +44,15 @@ final class DesktopUi {
     }
 
     static JButton navigationButton(String iconName, String text, Runnable action) {
-        var button = new JButton(text, colorIcon(iconName, 22));
+        var button = new JButton(text, colorIcon(iconName, 22)) {
+            @Override protected void paintComponent(Graphics graphics) {
+                super.paintComponent(graphics);
+                if (getClientProperty("nav-unread-badge") instanceof Icon badge) {
+                    int x = getWidth() - getInsets().right - badge.getIconWidth();
+                    badge.paintIcon(this, graphics, x, (getHeight() - badge.getIconHeight()) / 2);
+                }
+            }
+        };
         button.putClientProperty("nav-icon", iconName);
         button.putClientProperty("html.disable", true);
         button.setHorizontalAlignment(SwingConstants.LEFT);
@@ -66,6 +74,39 @@ final class DesktopUi {
         });
         button.addActionListener(event -> action.run());
         return button;
+    }
+
+    static void setNavigationUnread(JButton button, long count) {
+        button.putClientProperty("nav-unread-badge", count > 0 ? unreadBadge(count) : null);
+        button.getAccessibleContext().setAccessibleDescription(count > 0 ? unreadDescription(count) : null);
+        button.repaint();
+    }
+
+    static String unreadDescription(long count) {
+        return count + " tin nhắn chưa đọc";
+    }
+
+    static Icon unreadBadge(long count) {
+        String text = count > 5 ? "5+" : Long.toString(count);
+        return new Icon() {
+            @Override public int getIconWidth() { return text.length() == 1 ? 20 : 28; }
+            @Override public int getIconHeight() { return 20; }
+
+            @Override public void paintIcon(Component component, Graphics graphics, int x, int y) {
+                var drawing = (Graphics2D) graphics.create();
+                drawing.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                drawing.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                int height = getIconHeight(), width = getIconWidth();
+                drawing.setColor(new Color(198, 38, 58));
+                drawing.fillRoundRect(x, y, width, height, height, height);
+                drawing.setFont(new Font("SansSerif", Font.BOLD, 12));
+                drawing.setColor(Color.WHITE);
+                var metrics = drawing.getFontMetrics();
+                drawing.drawString(text, x + (width - metrics.stringWidth(text)) / 2,
+                    y + (height + metrics.getAscent() - metrics.getDescent()) / 2);
+                drawing.dispose();
+            }
+        };
     }
 
     static void setNavigationActive(JButton button, boolean active) {

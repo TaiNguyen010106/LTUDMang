@@ -10,12 +10,15 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.LongConsumer;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.event.ListSelectionEvent;
@@ -34,6 +37,7 @@ final class ChatPanel extends JPanel {
     private final String userId;
     private java.util.function.BiConsumer<JsonNode, Boolean> call;
     private java.util.function.Consumer<JsonNode> groupCall;
+    private LongConsumer unreadCountListener = ignored -> {};
     private final DefaultListModel<JsonNode> conversations = new DefaultListModel<>();
     private final DefaultListModel<JsonNode> messages = new DefaultListModel<>();
     private final JList<JsonNode> conversationList = new JList<>(conversations) {
@@ -69,6 +73,7 @@ final class ChatPanel extends JPanel {
     private final JButton emoji = iconButton("smile", "Chèn biểu tượng vào tin nhắn", this::chooseEmoji);
     private final JButton pollButton = iconButton("poll", "Tạo bình chọn", () -> createPoll(this.active));
     private final Set<String> pendingInteractions = new java.util.HashSet<>();
+    private final Set<String> markingRead = new HashSet<>();
     private final Map<String, String> interactionErrors = new java.util.HashMap<>();
     private final JButton details = iconButton("profile", "Thông tin cuộc trò chuyện", this::toggleConversationInfo);
     private final Timer update = new Timer(140, event -> refresh());
@@ -88,7 +93,7 @@ final class ChatPanel extends JPanel {
     private int pages = 1;
     private int generation;
     private boolean replacingList, loadingList, listDirty, loadingHistory, loadingLatest, historyDirty, dirtyHistory,
-        sending, locating, closed, socketConnected, sessionExpired, alternateMessageRenderer;
+        sending, locating, closed, socketConnected, sessionExpired, alternateMessageRenderer, readPending;
     private int hoveredMessageIndex = -1;
 
     private record MessageCellKey(String messageId, int width, boolean selected, boolean focus, boolean showActions) { }
@@ -123,22 +128,22 @@ final class ChatPanel extends JPanel {
         sidebar.add(sidebarHead, BorderLayout.NORTH);
         styleList(conversationList);
         conversationList.setCellRenderer((list, item, index, selected, focus) -> {
-            int unread = item.path("unreadCounts").path(userId).asInt();
+            int unread = unreadCount(item);
             JsonNode lastMessage = item.path("lastMessage");
             String preview = conversationPreview(lastMessage);
             String titleText = conversationName(item);
             JsonNode peer = otherParticipant(item);
             String username = peer == null ? "" : peer.path("username").asText("");
             String topLine = titleText + (username.isBlank() ? "" : "  @" + username);
-            if (unread > 0) topLine += "  ·  " + unread;
             int width = Math.max(120, list.getWidth() - 62);
-            var row = conversationCell(topLine, preview.replace('\n', ' '), selected, focus, width);
+            var row = conversationCell(topLine, preview.replace('\n', ' '), selected, focus, width, unread);
             var wrap = panel(new BorderLayout(6, 0), BACKGROUND);
             wrap.setBorder(new EmptyBorder(2, 4, 2, 4));
             boolean peerOnline = !item.path("isGroup").asBoolean() && peer != null && isOnline(id(peer));
             wrap.add(avatarWithPresence(titleText, 46, peerOnline), BorderLayout.WEST);
             wrap.add(row, BorderLayout.CENTER);
             wrap.setPreferredSize(new Dimension(Math.max(1, list.getWidth()), 68));
+            if (unread > 0) wrap.getAccessibleContext().setAccessibleName(topLine + ", " + unreadDescription(unread));
             return wrap;
         });
         conversationList.setFixedCellHeight(68);
@@ -295,6 +300,7 @@ final class ChatPanel extends JPanel {
 
     void shown() { dirtyHistory = true; refresh(); updateRecovery(); }
     void hidden() { recovery.stop(); closeAudio(); closeLocation(); }
+    void windowFocused() { if (readPending) markActiveConversationRead(); }
     void close() {
         closed = true;
         closeAudio();
@@ -305,6 +311,10 @@ final class ChatPanel extends JPanel {
     }
     void setCall(java.util.function.BiConsumer<JsonNode, Boolean> call) { this.call = call; }
     void setGroupCall(java.util.function.Consumer<JsonNode> groupCall) { this.groupCall = groupCall; }
+    void setUnreadCountListener(LongConsumer listener) {
+        unreadCountListener = listener;
+        reportUnreadCount();
+    }
 
     private void buildConversationInfo() {
         conversationInfo.setPreferredSize(new Dimension(310, 0));
@@ -712,8 +722,15 @@ final class ChatPanel extends JPanel {
                 all = all.stream().filter(item -> !id(item).equals(removed)).toList();
                 if (activeId().equals(removed)) select(null);
                 renderConversations();
+                reportUnreadCount();
             }
-            case "newMessage", "messageUpdated" -> {
+            case "newMessage" -> {
+                if (active != null && activeId().equals(id(data.path("conversationId")))) {
+                    upsertMessage(data);
+                    if (!userId.equals(id(data.path("senderId")))) readPending = true;
+                }
+            }
+            case "messageUpdated" -> {
                 if (active != null && activeId().equals(id(data.path("conversationId")))) upsertMessage(data);
             }
             case "messageReaction" -> {
@@ -734,7 +751,7 @@ final class ChatPanel extends JPanel {
         if (dirtyHistory && active != null && isShowing()) {
             dirtyHistory = false;
             loadHistory();
-        }
+        } else if (readPending) markActiveConversationRead();
         scheduleConversationRefresh();
     }
 
@@ -797,6 +814,7 @@ final class ChatPanel extends JPanel {
                 }
             }
             renderConversations();
+            reportUnreadCount();
         }, error -> {
             loadingList = false;
             if (closed) return;
@@ -805,12 +823,21 @@ final class ChatPanel extends JPanel {
         });
     }
 
+    private int unreadCount(JsonNode conversation) {
+        return Math.max(0, conversation.path("unreadCounts").path(userId).asInt());
+    }
+
+    private void reportUnreadCount() {
+        unreadCountListener.accept(all.stream().mapToLong(this::unreadCount).sum());
+    }
+
     private void renderConversations() {
         replacingList = true;
         try {
             String search = filter.getText().strip().toLowerCase(java.util.Locale.ROOT);
             conversations.clear();
-            for (JsonNode item : all) {
+            var ordered = all.stream().sorted(Comparator.comparingInt(item -> unreadCount(item) > 0 ? 0 : 1)).toList();
+            for (JsonNode item : ordered) {
                 if (!conversationName(item).toLowerCase(java.util.Locale.ROOT).contains(search)) continue;
                 conversations.addElement(item);
                 if (id(item).equals(activeId())) conversationList.setSelectedIndex(conversations.size() - 1);
@@ -826,6 +853,7 @@ final class ChatPanel extends JPanel {
         generation++;
         loadingHistory = false;
         historyDirty = false;
+        readPending = false;
         pages = 1;
         messageCellCache.clear();
         pendingInteractions.clear();
@@ -887,6 +915,26 @@ final class ChatPanel extends JPanel {
 
     private void loadMore() { pages++; loadHistory(); }
 
+    private void markActiveConversationRead() {
+        String conversationId = activeId();
+        Window window = SwingUtilities.getWindowAncestor(this);
+        if (closed || conversationId.isBlank() || !isShowing() || (window != null && !window.isFocused()) ||
+            !markingRead.add(conversationId)) return;
+        readPending = false;
+        async(() -> api.request("PATCH", CONVERSATIONS + "/" + conversationId + "/read", null), ignored -> {
+            finishMarkingRead(conversationId);
+            scheduleConversationRefresh();
+        }, error -> {
+            if (!closed && conversationId.equals(activeId())) status.setText(error.getMessage());
+            finishMarkingRead(conversationId);
+        });
+    }
+
+    private void finishMarkingRead(String conversationId) {
+        markingRead.remove(conversationId);
+        if (readPending && conversationId.equals(activeId())) markActiveConversationRead();
+    }
+
     private void loadHistory() {
         if (closed || active == null) return;
         if (loadingHistory) { historyDirty = true; return; }
@@ -894,11 +942,9 @@ final class ChatPanel extends JPanel {
         more.setEnabled(false);
         int selected = generation, total = pages;
         String path = CONVERSATIONS + "/" + activeId();
-        boolean markRead = isShowing();
-        if (markRead) {
-            async(() -> api.request("PATCH", path + "/read", null), ignored -> scheduleConversationRefresh(), error -> {
-                if (!closed && selected == generation) status.setText(error.getMessage());
-            });
+        if (isShowing()) {
+            readPending = true;
+            markActiveConversationRead();
         }
         async(() -> {
             var history = new ArrayList<JsonNode>();
@@ -2005,7 +2051,7 @@ final class ChatPanel extends JPanel {
         return panel;
     }
 
-    private static JPanel conversationCell(String title, String subtitle, boolean selected, boolean focus, int width) {
+    private static JPanel conversationCell(String title, String subtitle, boolean selected, boolean focus, int width, int unread) {
         Color fill = selected ? new Color(43, 34, 30) : BACKGROUND;
         var card = new JPanel(new BorderLayout(0, 4)) {
             @Override protected void paintComponent(Graphics graphics) {
@@ -2022,15 +2068,26 @@ final class ChatPanel extends JPanel {
         card.setBorder(new EmptyBorder(7, 10, 7, 10));
         int textWidth = Math.max(70, width - 22);
         Font nameFont = new Font("SansSerif", Font.BOLD, 13);
-        Font previewFont = new Font("SansSerif", Font.PLAIN, 12);
-        var name = label(ellipsize(title, nameFont, textWidth));
+        Font previewFont = new Font("SansSerif", unread > 0 ? Font.BOLD : Font.PLAIN, 12);
+        Icon badge = unread > 0 ? unreadBadge(unread) : null;
+        int nameWidth = badge == null ? textWidth : textWidth - badge.getIconWidth() - 7;
+        var name = label(ellipsize(title, nameFont, nameWidth));
         name.setFont(nameFont);
         name.setToolTipText(title);
         var preview = label(ellipsize(subtitle, previewFont, textWidth));
         preview.setFont(previewFont);
-        preview.setForeground(MUTED);
+        preview.setForeground(unread > 0 ? TEXT : MUTED);
         preview.setToolTipText(subtitle);
-        card.add(name, BorderLayout.NORTH);
+        if (badge == null) card.add(name, BorderLayout.NORTH);
+        else {
+            var titleRow = new JPanel(new BorderLayout(7, 0));
+            titleRow.setOpaque(false);
+            titleRow.add(name, BorderLayout.CENTER);
+            var unreadLabel = new JLabel(badge);
+            unreadLabel.getAccessibleContext().setAccessibleName(unreadDescription(unread));
+            titleRow.add(unreadLabel, BorderLayout.EAST);
+            card.add(titleRow, BorderLayout.NORTH);
+        }
         card.add(preview, BorderLayout.CENTER);
         card.setPreferredSize(new Dimension(width, 64));
         return card;

@@ -156,3 +156,13 @@ Không dùng kết quả test/build để khẳng định giao diện giống 95
 - Maven package ở output riêng `target/emoji-package/` pass, **35/35 tests**. Kiểm tra JAR chứa đúng 48 PNG + NOTICE + license pass. Không ngắt client đang mở hoặc ghi đè JAR đang dùng; POM kiểm tra tạm đã xóa.
 - GUI smoke từ classpath JAR đóng gói pass; đã xem screenshot `target/emoji-review/emoji-in-compose-and-messages.png`, `emoji-picker-all-color.png`, `emoji-inserted.png`. Đã kiểm tra palette màu, đủ 48 emoji wrap trong tin, emoji lặp và chèn biểu tượng từng bị lỗi; dùng dữ liệu mẫu, không truy cập mạng trong luồng GUI. Backend thật Java↔web chưa chạy lại; kiểm tra payload dùng HTTP loopback.
 - 48 emoji của picker không còn phụ thuộc font máy; emoji ngoài palette vẫn dùng fallback hệ thống. `fetch-emoji-assets.ps1` là utility maintainer tải release cố định qua mirror, không được ứng dụng gọi lúc chạy. `git diff --check` pass; thay đổi chưa commit.
+
+## Viền nút cảm xúc trong chat Swing (2026-12-11)
+
+- Nút cảm xúc dưới tin nhắn dùng nền bo tròn không viền. Ảnh render từ Swing xác nhận biểu tượng và số lượt ở cả hai bên hội thoại. Kiểm tra với dữ liệu mẫu xác nhận vùng bấm và trạng thái chờ vẫn hoạt động.
+- `mvnw.ps1 '-Dmaven.test.skip=true' package` tạo JAR thành công. Kiểm tra giao diện sử dụng renderer Swing độc lập với backend.
+
+## Huy hiệu tin nhắn chưa đọc trong Swing (2026-12-12)
+
+- FR-24. Hiển thị huy hiệu đỏ theo hội thoại và tại mục Tin nhắn, ưu tiên hội thoại chưa đọc và cập nhật nội dung xem trước khi có tin mới.
+- Tạo JAR thành công bằng `mvnw.ps1 '-Dmaven.test.skip=true' package`. Kiểm tra Swing với HTTP loopback xác nhận số đếm ban đầu, sự kiện tin mới, thứ tự hội thoại, `5+`, lọc danh sách, thao tác điều hướng, giữ trạng thái chưa đọc khi chat bị ẩn và xóa huy hiệu sau khi đọc. Đã xem ảnh render `java-desktop/target/unread-review/preview.png` với dữ liệu mẫu.
